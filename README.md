@@ -1,6 +1,6 @@
 ![RubyEngineBanner](docs/img/RubyEngineBanner.png)
 
-Ruby Engine is a Friday Night Funkin' engine (fork of Psych Engine 0.7.3), with up to 30k charts, more editors and more technical engine settings.
+Ruby Engine is a Friday Night Funkin' engine (fork of Psych Engine 0.7.3) that supports up to 30k charts and more editors.
 
 ## Installation:
 
@@ -22,51 +22,50 @@ _____________________________________
 
 ## Extra Keys
 ![Extra Keys gameplay](docs/img/extrakeys.png)
-* Anywhere from 1 to 30 keys per side
-* The player and opponent can have different key counts (got this idea from triple trouble)
+* 1 to 30 keys per side
+* Player and opponent keys count can differ (I got that idea from triple trouble)
 
 ## Engine Settings
 ![Engine Settings menu](docs/img/enginesettings.png)
-
 Press **8** on the main menu to customize the engine without touching the source, with a live preview.
-* Window title, app icon and intro text
-* Title screen logo and logo animation, plus GF and "Press Enter" placement
+* Window title, application icon and intro text
+* Title screen logo and logo animation, and GF and "Press Enter" positioning
 * Main menu alignment, scroll direction, spacing and select animation
-* Hide built-in menu buttons or add your own
+* Remove built-in menu buttons or add custom ones
 
 ## Freeplay Editor
 ![Freeplay Editor](docs/img/freeplayeditor.png)
-* Move the song list, score box and bottom bar wherever you want
-* Sort songs into text or image categories
+* Position the song list, score box and bottom bar anywhere
+* Group songs in text or image categories
 * Add your own images and text
 
 ## Modchart Editor
 ![Modchart Editor](docs/img/modcharteditor.png)
 * Move, rotate and fade strums on a timeline
 * Add wave, scroll and bounce effects
-* Playtest unsaved work and export it as Lua
+* Playtest the unfinished work and save it as Lua
 
 ## Stage Editor
 ![Stage Editor](docs/img/stageeditor.png)
-* Drag characters and sprites into place
-* Load existing stages, including the base game ones
-* Exports the stage `.json` and `.lua` for you
+* Put characters and sprites where you want
+* Load pre-existing stages, including the base game ones
+* Export the stage `.json` and `.lua` files for you
 
 ## Chart and Character Editor additions
-* Set the key count for each side
-* Upload `Inst.ogg`, `Voices.ogg` and character spritesheets from inside the editors
-* Note spam tool for filling a lane with evenly spaced notes (special thanks to Jordan Santiago)
-* Copy only the player or opponent notes of a section, or swap their sides
-* Add a composer name, shown on screen during the song
+* Keycount setting for each side
+* Upload `Inst.ogg`, `Voices.ogg` and character spritesheets directly from the editors
+* Note Spam tool for filling a lane with equally spaced notes (thank you, Jordan Santiago)
+* Copy the notes from only the player or opponent of a section, and even swap them
+* Composer name, that would be displayed on screen during the song
 
 ## New note types
-* **Poison Note:** hitting it hurts you
-* **Warning Note:** you have to hit it, missing it kills you
-* **Kill Note:** hitting it kills you
+* **Poison Note**: hitting it will hurt you
+* **Warning Note**: you have to hit it, missing it will kill you
+* **Kill Note**: hitting it will kill you
 
 ## Gameplay and performance
-* Notes are only created right before they appear, and plain notes get reused
-* Choose which stats show on the HUD, including notes hit
+* Notes are created when needed, and plain notes are recycled
+* Decide which statistics to display on the HUD, including notes hit
 
 _____________________________________
 
