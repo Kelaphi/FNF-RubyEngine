@@ -213,7 +213,7 @@ class ModchartEditorState extends MusicBeatState
 		FlxTween.tween(message, {alpha: 0}, 1, {startDelay: 3});
 	}
 
-	// press twice to lose unsaved work
+	// press twice to throw away unsaved work
 	var confirmed = false;
 	function confirm():Bool
 	{
@@ -286,7 +286,7 @@ class ModchartEditorState extends MusicBeatState
 		}
 		catch (e:Dynamic) say('No audio: $e');
 
-		// keeps going to the end of the audio
+		// keeps going until the audio ends
 		sections = [0.0];
 		var end = Conductor.getStep(songLength * 1000) + 16;
 		var i = 0;
@@ -425,13 +425,13 @@ class ModchartEditorState extends MusicBeatState
 	function keysAtCursor():Array<ModKey>
 		return chart.keys.filter(function(k) return selected.contains(k.lane) && Math.abs(k.t + k.dur - time) < SAME);
 
-	// keyframe ending at the cursor, makes one if missing
+	// keyframe ending at the cursor, makes one if there isn't any
 	function keyAt(lane:Int):ModKey
 	{
 		for (k in chart.keys)
 			if (k.lane == lane && Math.abs(k.t + k.dur - time) < SAME) return k;
 		var start = secOf(stepOf(time) - durSteps);
-		// don't cut the last tween
+		// dont cut the last tween
 		for (k in chart.keys)
 			if (k.lane == lane && k.t + k.dur < time && k.t + k.dur > start) start = k.t + k.dur;
 		var s = chart.keyState(lane, time);
@@ -601,7 +601,7 @@ class ModchartEditorState extends MusicBeatState
 			if (FileSystem.exists(lua))
 			{
 				var old = File.getContent(lua);
-				// don't overwrite hand written scripts
+				// dont overwrite hand written scripts, people get pissed
 				if (old.indexOf('Ruby Engine Modchart Editor') < 0)
 					File.saveContent(lua + '.' + Std.int(Date.now().getTime() / 1000) + '.bak', old);
 			}
@@ -1143,7 +1143,7 @@ class ModchartEditorState extends MusicBeatState
 		}
 	}
 
-	// whole sections so it doesn't move
+	// whole sections so it doesn't move around
 	function updateTimeline()
 	{
 		var step = stepOf(time);

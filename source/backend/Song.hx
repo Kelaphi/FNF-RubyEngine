@@ -31,7 +31,7 @@ typedef SwagSong =
 
 	@:optional var composer:String;
 
-	@:optional var keyCount:Int; //player lanes, 1-30 (default 4)
+	@:optional var keyCount:Int; // player lanes, 1-30 (default 4)
 	@:optional var opponentKeyCount:Int;
 }
 

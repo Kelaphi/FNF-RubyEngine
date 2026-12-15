@@ -9,7 +9,7 @@ import backend.WeekData;
 /**
  * Live preview for EngineSettingsState
  *
- * Drawn at 1280x720 on a zoomed out camera so it uses the same numbers as the real screens.
+ * Drawn at 1280x720 on a zoomed out camera so the numbers match the real screens (no math headaches)
  * Kinds: none / title / menu / story / window / intro / button
 **/
 class EnginePreview extends FlxGroup
@@ -25,7 +25,7 @@ class EnginePreview extends FlxGroup
 	var lastSig:String = '';
 	var t:Float = 0;
 
-	// title
+	// title screen shit
 	var logo:TitleLogo;
 	var gf:FlxSprite;
 	var enter:FlxSprite;
@@ -34,7 +34,7 @@ class EnginePreview extends FlxGroup
 	var beatT:Float = 0;
 	var danceLeft:Bool = false;
 
-	// menu
+	// main menu shit
 	var menuItems:Array<FlxSprite> = [];
 	var menuStatic:Array<Bool> = [];
 	var sel:Int = 0;
@@ -43,18 +43,18 @@ class EnginePreview extends FlxGroup
 	var demoY:Float = 0;
 	var demoScale:Float = 1;
 
-	// story
+	// story mode shit
 	var weekItems:Array<MenuItem> = [];
 	var curWeek:Int = 0;
 
-	// intro
+	// intro text
 	var introWords:Array<Alphabet> = [];
 
 	public function new(x:Float, y:Float, w:Int, h:Int)
 	{
 		super();
 
-		// zoom shrinks the whole 1280x720 screen into w x h
+		// zoom squishes the whole 1280x720 screen into w x h
 		var zoom:Float = w / 1280;
 		cam = new FlxCamera(Std.int(x), Std.int(y), 1280, 720, zoom);
 		cam.bgColor = FlxColor.BLACK;
@@ -81,7 +81,7 @@ class EnginePreview extends FlxGroup
 		super.destroy();
 	}
 
-	// public
+	// stuff you call from outside
 
 	public function setKind(newKind:String, newArg:String = '')
 	{
@@ -198,7 +198,7 @@ class EnginePreview extends FlxGroup
 	{
 		var j:Dynamic = null;
 		try { j = tjson.TJSON.parse(Paths.getTextFromFile('images/gfDanceTitle.json')); } catch(e:Dynamic) {}
-		// gf x/y, logo x/y, enter x/y
+		// gf x/y, logo x/y, enter x/y (in that order)
 		jx = [jf(j, 'gfx', 512), jf(j, 'gfy', 40), jf(j, 'titlex', -150), jf(j, 'titley', -100), jf(j, 'startx', 100), jf(j, 'starty', 576)];
 		bpm = jf(j, 'bpm', 102);
 
@@ -274,14 +274,7 @@ class EnginePreview extends FlxGroup
 				else if(MenuConfig.hasSpritesheet(key))
 				{
 					item.frames = Paths.getSparrowAtlas(key);
-					item.animation.addByPrefix('idle', name + " basic", 24);
-					item.animation.addByPrefix('selected', name + " white", 24);
-					if(item.animation.getByName('idle') == null)
-					{
-						item.animation.add('idle', [0], 24);
-						isStatic = true;
-					}
-					if(item.animation.getByName('selected') == null) item.animation.add('selected', [0], 24);
+					isStatic = MenuConfig.setupButtonAnims(item, name);
 				}
 				else
 				{
@@ -391,7 +384,7 @@ class EnginePreview extends FlxGroup
 
 		if(arg == 'select')
 		{
-			// preview the select anim on loop
+			// loop the select anim so you can see it
 			demoT += elapsed;
 			if(demoT >= 2.4)
 			{

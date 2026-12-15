@@ -30,8 +30,8 @@ typedef EditorStageSprite = {
 	var antialiasing:Bool;
 	var flipX:Bool;
 	var front:Bool;
-	@:optional var animated:Null<Bool>; //shows the first frame
-	@:optional var boxW:Null<Int>; //makeGraphic box
+	@:optional var animated:Null<Bool>; // shows the first frame
+	@:optional var boxW:Null<Int>; // makeGraphic box
 	@:optional var boxH:Null<Int>;
 	@:optional var boxColor:Null<Int>;
 }
@@ -60,7 +60,7 @@ class StageEditorState extends MusicBeatState
 	var world:FlxGroup;
 	var previews:Array<FlxSprite> = [];
 	var previewImages:Array<String> = [];
-	var charBoxes:Array<FlxSprite> = []; //grey boxes until characters load
+	var charBoxes:Array<FlxSprite> = []; // grey boxes until the characters load
 	var charLabels:Array<FlxText> = [];
 	var charNames:Array<String> = ['bf', 'gf', 'dad'];
 	var loadedCharNames:Array<String> = [null, null, null];
@@ -69,16 +69,16 @@ class StageEditorState extends MusicBeatState
 	var frameLabel:FlxText;
 	var selBox:FlxSprite;
 
-	// -1 none, 0 = bf, 1 = gf, 2 = dad, 10+n = sprites
-	// setting `selected` only picks one, use setSelection() for more
+	// -1 = nothing, 0 = bf, 1 = gf, 2 = dad, 10+n = sprites
+	// setting `selected` only picks ONE thing, use setSelection() for more than that
 	var selected(default, set):Int = -1;
-	var multi:Array<Int> = []; //`selected` is the main one
+	var multi:Array<Int> = []; // `selected` is the main one
 
 	// mouse press / selection box (CTRL + drag)
 	var pressX:Float = 0;
 	var pressY:Float = 0;
 	var dragMoved:Bool = false;
-	var dragCollapse:Bool = false; //click without drag selects just that one
+	var dragCollapse:Bool = false; // click without dragging = just that one
 	var boxing:Bool = false;
 	var boxMoved:Bool = false;
 	var boxAdd:Bool = false;
@@ -91,7 +91,7 @@ class StageEditorState extends MusicBeatState
 	var marquee:FlxSprite;
 	var multiBoxes:Array<FlxSprite> = [];
 
-	// history is saved as json
+	// history is just json snapshots, lazy but it works
 	var clipboard:Array<EditorStageSprite> = [];
 	var pasteCount:Int = 0;
 	var undoStack:Array<String> = [];
@@ -155,7 +155,7 @@ class StageEditorState extends MusicBeatState
 
 		file = StageData.dummy();
 
-		camStage = initPsychCamera(); //must be first or it destroys camUI
+		camStage = initPsychCamera(); // must be first or it fucking destroys camUI
 		camStage.bgColor = 0xFF2A2A2E;
 		camStage.zoom = 0.5;
 		camStage.scroll.set(640 - FlxG.width / 2, 360 - FlxG.height / 2);
@@ -478,7 +478,7 @@ class StageEditorState extends MusicBeatState
 		syncing = was;
 	}
 
-	// widgets -> data (called every frame while nothing is being dragged)
+	// widgets -> data (runs every frame while nothing is being dragged)
 	function pollWidgets():Void
 	{
 		file.defaultZoom = stepZoom.value;
@@ -560,7 +560,7 @@ class StageEditorState extends MusicBeatState
 		try
 		{
 			newChar = new Character(0, 0, name, slot == 0);
-			newChar.debugMode = true; //just idle
+			newChar.debugMode = true; // just idle
 		}
 		catch(e:Dynamic)
 		{
@@ -581,7 +581,7 @@ class StageEditorState extends MusicBeatState
 		return true;
 	}
 
-	// real drawn rect, scaled sprites grow from their center so x - offset.x is wrong
+	// real drawn rect, scaled sprites grow from their center so x - offset.x is wrong as hell
 	function visW(s:FlxSprite):Float return s.frameWidth * Math.abs(s.scale.x);
 	function visH(s:FlxSprite):Float return s.frameHeight * Math.abs(s.scale.y);
 	function visX(s:FlxSprite):Float return s.x - s.offset.x + s.origin.x - Math.abs(s.scale.x) * s.origin.x;
@@ -616,7 +616,7 @@ class StageEditorState extends MusicBeatState
 		world.add(selBox);
 	}
 
-	// base game images are in week folders, so check all of them
+	// base game images are in week folders, so check every single one
 	function findGraphic(key:String):FlxGraphic
 	{
 		var g:FlxGraphic = Paths.image(key);
@@ -796,7 +796,7 @@ class StageEditorState extends MusicBeatState
 		}
 		if(ids.length < 1) return -1;
 
-		// smallest first so big stuff doesn't steal clicks
+		// smallest first so the big stuff doesn't steal all the clicks
 		var order:Array<Int> = [];
 		for (id in ids)
 		{
@@ -910,7 +910,7 @@ class StageEditorState extends MusicBeatState
 		for (s in steppers)
 		{
 			if(s == null) continue;
-			var tf:Dynamic = Reflect.getProperty(s, 'text_field'); //private, so use reflection
+			var tf:Dynamic = Reflect.getProperty(s, 'text_field'); // private, so reflection it is
 			if(tf != null && Std.isOfType(tf, FlxUIInputText))
 			{
 				var t:FlxUIInputText = cast tf;
@@ -1027,7 +1027,7 @@ class StageEditorState extends MusicBeatState
 		message('Pasted ' + ids.length + ' sprite' + (ids.length == 1 ? '' : 's') + '.');
 	}
 
-	// undo/redo saves the stage once it stops changing, so a drag is one step
+	// undo/redo saves the stage once it stops changing, so a whole drag is just one step
 
 	function captureState():String
 	{
@@ -1135,7 +1135,7 @@ class StageEditorState extends MusicBeatState
 	{
 		var cur:String = captureState();
 
-		// new reference point, widgets rounding values doesn't count
+		// new reference point, widgets rounding values doesn't count as a change
 		if(historyResync || committedState == null)
 		{
 			historyResync = false;
@@ -1244,7 +1244,7 @@ class StageEditorState extends MusicBeatState
 					var wy:Float = worldY(my);
 					var keep:Array<Int> = multi.copy();
 
-					// keep the group for dragging
+					// keep the group so you can drag it
 					var picked:Int = -1;
 					if(keep.length > 1 && !FlxG.keys.pressed.ALT)
 					{
@@ -1297,7 +1297,7 @@ class StageEditorState extends MusicBeatState
 				}
 				boxing = false;
 			}
-			// click without drag selects just that one
+			// click without dragging = just that one
 			if(dragging && dragCollapse && !dragMoved)
 			{
 				setSelection([selected], selected);
@@ -1446,7 +1446,7 @@ class StageEditorState extends MusicBeatState
 	// mod findStagePath() found it in
 	var foundMod:String = null;
 
-	// current mod, global mods, mods root, other mods, then assets/shared
+	// current mod, global mods, mods root, other mods, then assets/shared (in that order)
 	function findStagePath(name:String, ext:String):String
 	{
 		foundMod = null;
@@ -1557,7 +1557,7 @@ class StageEditorState extends MusicBeatState
 		};
 	}
 
-	// reads the sprite calls from a stage .lua, only literal values work
+	// reads the sprite calls from a stage .lua, only literal values work (no fancy variables)
 	function parseLuaStage(code:String):Array<EditorStageSprite>
 	{
 		var made:Map<String, EditorStageSprite> = new Map<String, EditorStageSprite>();
@@ -1735,7 +1735,7 @@ class StageEditorState extends MusicBeatState
 		return w > 0 ? targetW / w : fallback;
 	}
 
-	// base game stages are in Haxe, so they're listed here
+	// base game stages are in Haxe, so they're listed here by hand
 	function builtinStageSprites(name:String):Array<EditorStageSprite>
 	{
 		switch(name)
@@ -1752,7 +1752,7 @@ class StageEditorState extends MusicBeatState
 				return [builtinSprite('halloween_bg', -200, -100, 1, 1, false, true)];
 
 			case 'philly':
-				var win:EditorStageSprite = bi('philly/window', -10, 0, 0.3, 0.3, 0.85); //flashes in game
+				var win:EditorStageSprite = bi('philly/window', -10, 0, 0.3, 0.3, 0.85); // flashes in game
 				win.alpha = 0.4;
 				return [
 					bi('philly/sky', -100, 0, 0.1, 0.1),

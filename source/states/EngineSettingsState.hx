@@ -1,7 +1,9 @@
 package states;
 
 import backend.MenuConfig;
+import backend.CustomMenu;
 import objects.EnginePreview;
+import states.editors.CustomMenuEditorState;
 
 /**
  * Engine Settings, press 8 on the main menu
@@ -11,12 +13,17 @@ import objects.EnginePreview;
  * Main Menu - alignment, scrolling, spacing, select anim, buttons
  * Story Mode - lock difficulty, scroll direction
  *
- * Saved in ClientPrefs
+ * Everything saves in ClientPrefs
 **/
 class EngineSettingsState extends MusicBeatState
 {
-	// main / general / title / menu / story / buttons / pickImage / pickAction / pickTarget
+	// set this before opening to start in a sub menu like 'cmenus' (the Custom Menu Editor does it when you leave)
+	public static var startMode:String = 'main';
+
+	// which menu you're in: main / general / title / menu / story / buttons / pickImage / pickAction / pickTarget / cmenus / cmenuopts
 	var mode:String = 'main';
+	var curMenu:String = ''; // custom menu that's open in cmenuopts
+	var deleteArmed:Bool = false;
 	var keys:Array<String> = [];
 	var labels:Array<String> = [];
 	var curSelected:Int = 0;
@@ -29,25 +36,25 @@ class EngineSettingsState extends MusicBeatState
 	var descTxt:FlxText;
 	var preview:EnginePreview;
 
-	// temp message over the description
+	// temporary message that covers the description
 	var msg:String = '';
 	var msgTimer:Float = 0;
 
-	// text typing
+	// text typing crap
 	var typing:Bool = false;
 	var typeBuffer:String = '';
 	var typeLabel:String = '';
 	var typeCallback:String->Void = null;
-	var typeLive:String->Void = null; //for live preview
+	var typeLive:String->Void = null; // for the live preview
 	var typeCancel:Void->Void = null;
 	var typeBlink:Float = 0;
 	var holdBack:Float = 0;
 
-	// custom button that is being created
+	// the custom button you're making right now
 	var newImage:String = '';
 	var newAction:String = 'state';
 
-	// Title screen entries: [label, SaveVariables field, type, min, max, step]
+	// title screen entries: [label, SaveVariables field, type, min, max, step]
 	static var titleEntries:Array<Array<Dynamic>> = [
 		['Logo Image', 'logoImage', 'logo'],
 		['Logo Animation', 'logoAnim', 'anim'],
@@ -71,7 +78,7 @@ class EngineSettingsState extends MusicBeatState
 
 	override function create()
 	{
-		// set up the camera first or MusicBeatState.create() eats the preview camera
+		// camera first or MusicBeatState.create() eats the preview camera, learned that the hard way
 		initPsychCamera();
 
 		FlxG.camera.bgColor = FlxColor.BLACK;
@@ -114,6 +121,8 @@ class EngineSettingsState extends MusicBeatState
 		descTxt.scrollFactor.set();
 		add(descTxt);
 
+		mode = startMode;
+		startMode = 'main';
 		rebuild();
 
 		FlxG.mouse.visible = false;
@@ -160,7 +169,7 @@ class EngineSettingsState extends MusicBeatState
 		}
 	}
 
-	// spritesheet logos have their own anim
+	// spritesheet logos bring their own anim
 	function logoIsSheet():Bool
 	{
 		var info = MenuConfig.getLogoInfo(ClientPrefs.data.logoImage);
@@ -192,6 +201,8 @@ class EngineSettingsState extends MusicBeatState
 			case 'story': 'STORY MODE';
 			case 'buttons': 'MAIN MENU > BUTTONS';
 			case 'pickImage' | 'pickAction' | 'pickTarget': 'MAIN MENU > BUTTONS > NEW BUTTON';
+			case 'cmenus': 'CUSTOM MENUS';
+			case 'cmenuopts': 'CUSTOM MENUS > ' + curMenu.toUpperCase();
 			default: '';
 		}
 		return 'ENGINE SETTINGS' + (part.length > 0 ? ' > ' + part : '');
@@ -203,7 +214,10 @@ class EngineSettingsState extends MusicBeatState
 	inline function isDisabled(id:String):Bool
 		return ClientPrefs.data.disabledMenuButtons.contains(id);
 
-	// lists
+	function isMainMenu(name:String):Bool
+		return name != null && name.length > 0 && CustomMenu.safeName(ClientPrefs.data.customMainMenu) == CustomMenu.safeName(name);
+
+	// the lists
 
 	function rebuild(?select:Int)
 	{
@@ -213,7 +227,7 @@ class EngineSettingsState extends MusicBeatState
 		switch(mode)
 		{
 			case 'main':
-				for(k in ['General', 'Title Screen', 'Main Menu', 'Story Mode', 'Reset To Defaults'])
+				for(k in ['General', 'Title Screen', 'Main Menu', 'Story Mode', 'Custom Menus', 'Reset To Defaults'])
 				{
 					keys.push(k);
 					labels.push(k);
@@ -271,16 +285,41 @@ class EngineSettingsState extends MusicBeatState
 				keys.push('__type');
 				labels.push('Type Image Name');
 			case 'pickAction':
-				keys.push('state');
-				labels.push('Open A Menu');
-				keys.push('url');
-				labels.push('Open A Link');
+				for(a in MenuConfig.actionTypes)
+				{
+					keys.push(a);
+					labels.push(MenuConfig.actionName(a));
+				}
 			case 'pickTarget':
-				for(t in MenuConfig.stateTargets)
+				for(t in MenuConfig.listTargets(newAction))
 				{
 					keys.push(t);
-					labels.push(MenuConfig.prettyName(t));
+					var nice:String = (newAction == 'state') ? MenuConfig.stateLabel(t) : MenuConfig.sanitize(t);
+					labels.push(nice.length > 0 ? nice : t);
 				}
+				if(keys.length < 1)
+				{
+					keys.push('__back');
+					labels.push('Nothing here yet (Back)');
+				}
+			case 'cmenus':
+				for(name in CustomMenu.list())
+				{
+					keys.push(name);
+					var shown:String = MenuConfig.sanitize(name);
+					labels.push((shown.length > 0 ? shown : name) + (isMainMenu(name) ? ' (main)' : ''));
+				}
+				keys.push('__new');
+				labels.push('Create New Menu');
+				addBack();
+			case 'cmenuopts':
+				keys.push('__edit');
+				labels.push('Edit Menu');
+				keys.push('__main');
+				labels.push('Main Menu ' + (isMainMenu(curMenu) ? 'ON' : 'OFF'));
+				keys.push('__delete');
+				labels.push(deleteArmed ? 'Really Delete? Press Enter' : 'Delete Menu');
+				addBack();
 		}
 
 		for(m in grpTexts.members)
@@ -378,6 +417,9 @@ class EngineSettingsState extends MusicBeatState
 					case 'Story Mode':
 						title = 'Story Mode';
 						desc = 'Lock the difficulty and change how the weeks scroll.';
+					case 'Custom Menus':
+						title = 'Custom Menus';
+						desc = 'Design your own menus with the editor: images, text, shapes and buttons that open anything. Pick one as your main menu.';
 					case 'Reset To Defaults':
 						title = 'Reset To Defaults';
 						desc = 'ENTER to reset every setting in Engine Settings (custom buttons are removed too).';
@@ -450,7 +492,7 @@ class EngineSettingsState extends MusicBeatState
 				{
 					var b = MenuConfig.getCustomButton(key);
 					title = 'Custom Button: ' + key.substr(7);
-					desc = (b != null ? (b.action == 'url' ? 'Opens ' + b.target : 'Opens the ' + MenuConfig.prettyName(b.target) + ' menu') : '')
+					desc = (b != null ? MenuConfig.actionName(b.action) + ': ' + MenuConfig.targetLabel(b.action, b.target) : '')
 						+ '. Press DELETE to remove it.';
 				}
 				else
@@ -467,8 +509,28 @@ class EngineSettingsState extends MusicBeatState
 				title = 'NEW BUTTON: WHAT DOES IT DO?';
 				desc = 'Choose what happens when the button is selected.';
 			case 'pickTarget':
-				title = 'NEW BUTTON: WHICH MENU?';
-				desc = 'The menu this button opens.';
+				title = 'NEW BUTTON: ' + MenuConfig.actionName(newAction).toUpperCase();
+				desc = switch(newAction)
+				{
+					case 'song': 'The song it plays. Each button plays the default difficulty.';
+					case 'week': 'The story week it starts.';
+					case 'category': 'The Freeplay category it opens (made in the Freeplay Editor).';
+					case 'menu': 'The custom menu it opens (made in Engine Settings > Custom Menus).';
+					default: 'The menu it opens.';
+				}
+			case 'cmenus':
+				title = 'CUSTOM MENUS';
+				if(key == '__new') desc = 'ENTER to type a name and open the editor with an empty menu.';
+				else desc = 'ENTER to edit, delete or use "' + key + '" as your main menu. Buttons can open it with "Open A Custom Menu".';
+			case 'cmenuopts':
+				title = curMenu.toUpperCase();
+				desc = switch(key)
+				{
+					case '__edit': 'ENTER to open the editor.';
+					case '__main': 'ENTER to turn this on or off. When on, it replaces the normal main menu (BACK goes to the title screen).';
+					case '__delete': deleteArmed ? 'ENTER again to delete the file for good, any other key cancels.' : 'ENTER to delete this menu file.';
+					default: '';
+				}
 		}
 
 		titleTxt.text = title;
@@ -496,7 +558,7 @@ class EngineSettingsState extends MusicBeatState
 		typeCancel = cancel;
 		typeBlink = 0;
 
-		ClientPrefs.toggleVolumeKeys(false); //so typing 0/+/- doesn't change volume
+		ClientPrefs.toggleVolumeKeys(false); // so typing 0/+/- doesn't mess with the volume
 		#if !html5
 		var window = FlxG.stage.application.window;
 		window.onTextInput.add(onTextInput);
@@ -636,6 +698,11 @@ class EngineSettingsState extends MusicBeatState
 
 	function changeSelection(change:Int)
 	{
+		if(deleteArmed)
+		{
+			deleteArmed = false;
+			rebuild();
+		}
 		FlxG.sound.play(Paths.sound('scrollMenu'), 0.4);
 		curSelected += change;
 		if(curSelected < 0) curSelected = keys.length - 1;
@@ -669,7 +736,7 @@ class EngineSettingsState extends MusicBeatState
 			case 'pickImage':
 				mode = 'buttons';
 				rebuild(0);
-				curSelected = MenuConfig.builtinButtons.length + MenuConfig.getCustomButtons().length; // "Add Custom Button"
+				curSelected = MenuConfig.builtinButtons.length + MenuConfig.getCustomButtons().length; // "Add Custom Button" is the last one
 				updateInfo();
 			case 'pickAction':
 				mode = 'pickImage';
@@ -677,6 +744,16 @@ class EngineSettingsState extends MusicBeatState
 			case 'pickTarget':
 				mode = 'pickAction';
 				rebuild(0);
+			case 'cmenus':
+				mode = 'main';
+				rebuild(4);
+			case 'cmenuopts':
+				deleteArmed = false;
+				mode = 'cmenus';
+				rebuild(0);
+				var at:Int = keys.indexOf(curMenu);
+				if(at >= 0) curSelected = at;
+				updateInfo();
 		}
 	}
 
@@ -797,7 +874,7 @@ class EngineSettingsState extends MusicBeatState
 		rebuild(0);
 	}
 
-	// ENTER
+	// ENTER, do the thing
 	function accept()
 	{
 		var key:String = keys[curSelected];
@@ -816,6 +893,7 @@ class EngineSettingsState extends MusicBeatState
 					case 'Title Screen': openMode('title');
 					case 'Main Menu': openMode('menu');
 					case 'Story Mode': openMode('story');
+					case 'Custom Menus': openMode('cmenus');
 					case 'Reset To Defaults': resetEverything();
 				}
 			case 'general' | 'menu' | 'story':
@@ -886,12 +964,91 @@ class EngineSettingsState extends MusicBeatState
 				}
 				else
 				{
+					if(MenuConfig.listTargets(key).length < 1)
+					{
+						showMessage(switch(key)
+						{
+							case 'song': 'No songs were found.';
+							case 'week': 'No weeks were found.';
+							case 'category': 'No Freeplay categories yet. Make some in the Freeplay Editor first.';
+							case 'menu': 'No custom menus yet. Make one in Engine Settings > Custom Menus first.';
+							default: 'Nothing to pick here.';
+						});
+						return;
+					}
 					mode = 'pickTarget';
 					rebuild(0);
 				}
 			case 'pickTarget':
 				FlxG.sound.play(Paths.sound('confirmMenu'));
-				finishAdd('state', key);
+				finishAdd(newAction, key);
+			case 'cmenus':
+				if(key == '__new')
+				{
+					FlxG.sound.play(Paths.sound('scrollMenu'));
+					startTyping('Menu name', '', function(value:String)
+					{
+						var name:String = CustomMenu.safeName(value);
+						if(name.length < 1)
+						{
+							showMessage('Use letters, numbers, spaces, - or _ in the name.');
+							return;
+						}
+						if(CustomMenu.exists(name))
+						{
+							showMessage('A menu called "' + name + '" already exists.');
+							return;
+						}
+						try
+						{
+							CustomMenu.save(name, CustomMenu.defaults());
+						}
+						catch(e:Dynamic)
+						{
+							showMessage('Could not create the file: ' + Std.string(e));
+							return;
+						}
+						MusicBeatState.switchState(new CustomMenuEditorState(name));
+					});
+				}
+				else
+				{
+					FlxG.sound.play(Paths.sound('confirmMenu'));
+					curMenu = key;
+					deleteArmed = false;
+					mode = 'cmenuopts';
+					rebuild(0);
+				}
+			case 'cmenuopts':
+				switch(key)
+				{
+					case '__edit':
+						FlxG.sound.play(Paths.sound('confirmMenu'));
+						ClientPrefs.saveSettings();
+						MusicBeatState.switchState(new CustomMenuEditorState(curMenu));
+					case '__main':
+						FlxG.sound.play(Paths.sound('confirmMenu'));
+						ClientPrefs.data.customMainMenu = isMainMenu(curMenu) ? '' : curMenu;
+						ClientPrefs.saveSettings();
+						rebuild();
+						showMessage(isMainMenu(curMenu) ? 'This menu is now the main menu.' : 'The normal main menu is back.');
+					case '__delete':
+						if(!deleteArmed)
+						{
+							deleteArmed = true;
+							FlxG.sound.play(Paths.sound('scrollMenu'));
+							rebuild();
+						}
+						else
+						{
+							deleteArmed = false;
+							if(isMainMenu(curMenu)) ClientPrefs.data.customMainMenu = '';
+							var gone:Bool = CustomMenu.delete(curMenu);
+							var name:String = curMenu;
+							goBack();
+							showMessage(gone ? 'Deleted "' + name + '".' : 'Could not delete "' + name + '".');
+						}
+				}
 		}
 	}
 
@@ -911,6 +1068,7 @@ class EngineSettingsState extends MusicBeatState
 		resetTitleSettings();
 		ClientPrefs.data.disabledMenuButtons = [];
 		ClientPrefs.data.customMenuButtons = [];
+		ClientPrefs.data.customMainMenu = '';
 		ClientPrefs.applyWindowTitle();
 		showMessage('Everything was reset to the defaults.');
 	}
@@ -939,7 +1097,7 @@ class EngineSettingsState extends MusicBeatState
 	function finishAdd(action:String, target:String)
 	{
 		var kept:Array<String> = [];
-		for(s in ClientPrefs.data.customMenuButtons) //same image replaces the old one
+		for(s in ClientPrefs.data.customMenuButtons) // same image = replace the old one
 		{
 			var b = MenuConfig.decode(s);
 			if(b == null || b.image != newImage) kept.push(s);
@@ -949,7 +1107,7 @@ class EngineSettingsState extends MusicBeatState
 
 		mode = 'buttons';
 		rebuild(0);
-		curSelected = MenuConfig.builtinButtons.length + MenuConfig.getCustomButtons().length; // "Add Custom Button"
+		curSelected = MenuConfig.builtinButtons.length + MenuConfig.getCustomButtons().length; // "Add Custom Button" is the last one
 		updateInfo();
 		showMessage('Button added! It shows up in the main menu now.');
 		FlxG.sound.play(Paths.sound('confirmMenu'));

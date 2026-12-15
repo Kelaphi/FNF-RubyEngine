@@ -4,9 +4,9 @@ import flixel.input.keyboard.FlxKey;
 import objects.Note;
 
 /**
- * Extra Keys, 1 to 30 keys per side
+ * Extra Keys, 1 to 30 keys per side (yes thirty, we are insane)
  *
- * Each key count has its own lanes and binds ("ek<K>_<lane>"), 4K uses the classic ones.
+ * Each key count gets its own lanes and binds ("ek<K>_<lane>"), 4K just uses the classic ones.
  * Charts use SONG.keyCount (default 4), noteData 0...K-1 is the section's main side
  * and K...2K-1 is the other one.
 **/
@@ -15,7 +15,7 @@ class Mania
 	public static inline var MIN_KEYS:Int = 1;
 	public static inline var MAX_KEYS:Int = 30;
 	public static inline var BASE_WIDTH:Float = 160 * 0.7;
-	public static inline var SIDE_BUDGET:Float = 600; //pixels each side can use
+	public static inline var SIDE_BUDGET:Float = 600; // pixels each side can use
 
 	public static var keyCount:Int = 4;
 	// opponent key count, can be different (like Triple Trouble)
@@ -32,7 +32,7 @@ class Mania
 	public static var shapes:Array<String> = ['left', 'down', 'up', 'right'];
 	public static var shapesOpp:Array<String> = ['left', 'down', 'up', 'right'];
 
-	// set this before making a Note
+	// set this BEFORE making a Note or shit breaks
 	public static var buildPlayerSide:Bool = true;
 
 	public static inline function keysFor(player:Bool):Int
@@ -58,7 +58,7 @@ class Mania
 	public static function clampKeys(k:Int):Int
 		return Std.int(Math.max(MIN_KEYS, Math.min(MAX_KEYS, k)));
 
-	// call before making any Notes/StrumNotes
+	// call this before making any Notes/StrumNotes
 	public static function setKeyCount(k:Int, opponent:Int = -1):Void
 	{
 		k = clampKeys(k);
@@ -221,7 +221,7 @@ class Mania
 
 	// binds
 
-	// which keys of a row are used for n lanes, hands split at 5
+	// which keys of a row get used for n lanes, hands split at 5
 	static function rowPick(n:Int):Array<Int>
 	{
 		if(n >= 10) return [for (i in 0...10) i];

@@ -68,7 +68,7 @@ class TitleState extends MusicBeatState
 
 	public static var updateVersion:String = '';
 
-	// compares number by number, so 0.10.0 > 0.9.2
+	// compares number by number, so 0.10.0 > 0.9.2 (not a string compare, thank god)
 	static function isNewerVersion(online:String, current:String):Bool
 	{
 		if(online == null || online.length < 1) return false;
@@ -619,7 +619,7 @@ class TitleState extends MusicBeatState
 		var raw:String = ClientPrefs.data.introWords;
 		if (raw == null) raw = 'Friday Night Funkin';
 		var words:Array<String> = [for (w in raw.split(' ')) if (w.trim().length > 0) w.trim()];
-		if (words.length > 6) words = words.slice(0, 6); //any more goes off screen
+		if (words.length > 6) words = words.slice(0, 6); // any more than that goes off screen
 		return words;
 	}
 

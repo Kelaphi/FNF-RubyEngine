@@ -85,9 +85,35 @@ class Controls
 	//Gamepad & Keyboard stuff
 	public var keyboardBinds:Map<String, Array<FlxKey>>;
 	public var gamepadBinds:Map<String, Array<FlxGamepadInputID>>;
+	// FlxG.keys.any*() treats NONE as "no key is pressed" (true while idle), which fucked up
+	// binds stored as [key, NONE]. These helpers just skip the NONE slots.
+	private function _keysJustPressed(keys:Array<FlxKey>):Bool
+	{
+		if(keys == null) return false;
+		for (k in keys)
+			if(k != NONE && FlxG.keys.checkStatus(k, JUST_PRESSED)) return true;
+		return false;
+	}
+
+	private function _keysPressed(keys:Array<FlxKey>):Bool
+	{
+		if(keys == null) return false;
+		for (k in keys)
+			if(k != NONE && FlxG.keys.checkStatus(k, PRESSED)) return true;
+		return false;
+	}
+
+	private function _keysJustReleased(keys:Array<FlxKey>):Bool
+	{
+		if(keys == null) return false;
+		for (k in keys)
+			if(k != NONE && FlxG.keys.checkStatus(k, JUST_RELEASED)) return true;
+		return false;
+	}
+
 	public function justPressed(key:String)
 	{
-		var result:Bool = (FlxG.keys.anyJustPressed(keyboardBinds[key]) == true);
+		var result:Bool = _keysJustPressed(keyboardBinds[key]);
 		if(result) controllerMode = false;
 
 		return result || _myGamepadJustPressed(gamepadBinds[key]) == true;
@@ -95,7 +121,7 @@ class Controls
 
 	public function pressed(key:String)
 	{
-		var result:Bool = (FlxG.keys.anyPressed(keyboardBinds[key]) == true);
+		var result:Bool = _keysPressed(keyboardBinds[key]);
 		if(result) controllerMode = false;
 
 		return result || _myGamepadPressed(gamepadBinds[key]) == true;
@@ -103,7 +129,7 @@ class Controls
 
 	public function justReleased(key:String)
 	{
-		var result:Bool = (FlxG.keys.anyJustReleased(keyboardBinds[key]) == true);
+		var result:Bool = _keysJustReleased(keyboardBinds[key]);
 		if(result) controllerMode = false;
 
 		return result || _myGamepadJustReleased(gamepadBinds[key]) == true;

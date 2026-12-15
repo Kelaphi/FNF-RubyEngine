@@ -7,6 +7,7 @@ import flixel.addons.ui.FlxUICheckBox;
 import flixel.addons.ui.FlxUIInputText;
 import flixel.addons.ui.FlxUINumericStepper;
 import flixel.addons.ui.FlxUITabMenu;
+import flixel.addons.ui.FlxUIButton;
 import flixel.ui.FlxButton;
 import flixel.graphics.FlxGraphic;
 import haxe.Json;
@@ -15,6 +16,12 @@ import backend.FreeplayLayout;
 import backend.WeekData;
 import objects.HealthIcon;
 import objects.FreeplayCategoryItem;
+
+// one week and its songs, used to auto-fill categories so you don't have to
+typedef WeekGroup = {
+	var name:String;
+	var songs:Array<String>;
+}
 
 /**
  * Freeplay Editor
@@ -26,7 +33,7 @@ import objects.FreeplayCategoryItem;
  * CTRL+Z = undo, CTRL+Y or CTRL+SHIFT+Z = redo, CTRL+S = save
  * PAGE UP/DOWN = change category
  *
- * Saves to data/freeplayLayout.json of the loaded mod (or mods/data)
+ * Saves to data/freeplayLayout.json of the loaded mod (or mods/data if there is no mod)
 **/
 class FreeplayEditorState extends MusicBeatState
 {
@@ -46,7 +53,7 @@ class FreeplayEditorState extends MusicBeatState
 	var curCat:Int = 0;
 	var songSel:Int = 0;
 
-	// category screen or song screen
+	// are we on the category screen or the song screen
 	var songScreen:Bool = false;
 	var screenBtn:FlxButton;
 	var screenTxt:FlxText;
@@ -54,6 +61,21 @@ class FreeplayEditorState extends MusicBeatState
 	var poolNames:Array<String> = [];
 	var poolChars:Map<String, String> = new Map<String, String>();
 	var poolFolders:Map<String, String> = new Map<String, String>();
+	var weekGroups:Array<WeekGroup> = [];
+
+	// songs checklist (tab 3)
+	static inline var CHECK_ROWS:Int = 12;
+	var songChecks:Array<FlxUIButton> = [];
+	var songPage:Int = 0;
+	var pageTxt:FlxText;
+	var orderTxt:FlxText;
+
+	// beginner help (for the clueless)
+	var helpBtn:FlxButton;
+	var helpBG:FlxSprite;
+	var helpTxt:FlxText;
+	var helpShown:Bool = false;
+	var tipShown:String = null;
 	var matches:Array<String> = [];
 	var matchIdx:Int = 0;
 	var lastFilter:String = null;
@@ -83,8 +105,8 @@ class FreeplayEditorState extends MusicBeatState
 	var marquee:FlxSprite;
 	var multiBoxes:Array<FlxSprite> = [];
 
-	// -1 none, 0-3 menu parts, 10+n elements
-	// setting `selected` only picks one, use setSelection() for more
+	// -1 = nothing, 0-3 = menu parts, 10+n = elements
+	// setting `selected` only picks ONE thing, use setSelection() for more than that
 	var selected(default, set):Int = -1;
 	var multi:Array<Int> = [];
 
@@ -109,7 +131,7 @@ class FreeplayEditorState extends MusicBeatState
 	var panAnchorX:Float = 0;
 	var panAnchorY:Float = 0;
 
-	// history is saved as json
+	// history is just json snapshots, lazy but it works
 	var clipboard:Array<FreeplayElement> = [];
 	var pasteCount:Int = 0;
 	var undoStack:Array<String> = [];
@@ -192,7 +214,22 @@ class FreeplayEditorState extends MusicBeatState
 
 		loadSongPool();
 
-		camMenu = initPsychCamera(); //must be first or it destroys camUI
+		// first time here: start with your weeks so it isn't just an empty screen of nothing
+		var blankState:String = captureState();
+		var autoFilled:Bool = false;
+		if(!fromDisk && weekGroups.length > 0)
+		{
+			for (g in weekGroups)
+			{
+				var c:FreeplayCategory = FreeplayLayout.newCategory(layout.categories.length + 1);
+				c.name = g.name;
+				c.songs = g.songs.copy();
+				layout.categories.push(c);
+			}
+			autoFilled = true;
+		}
+
+		camMenu = initPsychCamera(); // must be first or it fucking destroys camUI
 		camMenu.bgColor = 0xFF2A2A2E;
 		camMenu.zoom = 0.62;
 		resetView();
@@ -254,10 +291,27 @@ class FreeplayEditorState extends MusicBeatState
 		screenTxt.cameras = [camUI];
 		add(screenTxt);
 		updateScreenLabel();
-		infoTxt = new FlxText(10, FlxG.height - 82, FlxG.width - 350, 'Drag = move   CTRL+drag = selection box (+SHIFT = add)   CTRL+click = toggle   CTRL+A = select all   CTRL+C / CTRL+V = copy / paste your elements   DELETE = remove   CTRL+Z = undo   CTRL+SHIFT+Z = redo   CTRL+S = save   PAGE UP / DOWN = category   TAB = switch between the category screen and the song screen   ALT+click = cycle overlapping objects   Arrows = 1px (SHIFT 10px)   Wheel = zoom   Right mouse drag = pan   HOME = reset view   ESC = back', 14);
-		infoTxt.setFormat(Paths.font("vcr.ttf"), 14, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		infoTxt = new FlxText(10, FlxG.height - 82, FlxG.width - 350, '', 18);
+		infoTxt.setFormat(Paths.font("vcr.ttf"), 18, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		infoTxt.cameras = [camUI];
 		add(infoTxt);
+
+		helpBtn = new FlxButton(UI_box.x, UI_box.y + UI_box.height + 36, 'Help (F1)', toggleHelp);
+		helpBtn.cameras = [camUI];
+		add(helpBtn);
+
+		helpBG = new FlxSprite().makeGraphic(FlxG.width - 380, FlxG.height - 60, 0xFF000000);
+		helpBG.alpha = 0.88;
+		helpBG.setPosition(20, 30);
+		helpBG.cameras = [camUI];
+		helpBG.visible = false;
+		add(helpBG);
+
+		helpTxt = new FlxText(40, 44, FlxG.width - 420, helpText(), 18);
+		helpTxt.setFormat(Paths.font("vcr.ttf"), 18, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		helpTxt.cameras = [camUI];
+		helpTxt.visible = false;
+		add(helpTxt);
 
 		msgTxt = new FlxText(10, FlxG.height - 28, FlxG.width - 350, '', 16);
 		msgTxt.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.YELLOW, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
@@ -272,8 +326,10 @@ class FreeplayEditorState extends MusicBeatState
 		refreshMatches();
 		syncAll();
 
-		savedState = captureState();
-		message(fromDisk ? 'Loaded ' + FreeplayLayout.FILE + '.' : 'No saved layout yet: this is the normal Freeplay menu. Add categories / elements and press CTRL+S.');
+		savedState = autoFilled ? blankState : captureState();
+		if(fromDisk) message('Loaded ' + FreeplayLayout.FILE + '.');
+		else if(autoFilled) message('Welcome! I made one category per week with its songs already inside. Look around, then press CTRL+S to save. (F1 = help)');
+		else message('Welcome! Open the Categories tab and press Add to start. (F1 = help)');
 
 		super.create();
 	}
@@ -283,10 +339,10 @@ class FreeplayEditorState extends MusicBeatState
 	function addEditorBox():Void
 	{
 		var tabs = [
-			{name: 'Menu', label: 'Menu'},
-			{name: 'Categories', label: 'Categories'},
-			{name: 'Songs', label: 'Songs'},
-			{name: 'Elements', label: 'Elements'}
+			{name: 'Menu', label: '1 Layout'},
+			{name: 'Categories', label: '2 Categories'},
+			{name: 'Songs', label: '3 Songs'},
+			{name: 'Elements', label: '4 Extras'}
 		];
 		UI_box = new FlxUITabMenu(null, tabs, true);
 		UI_box.resize(330, 520);
@@ -300,7 +356,7 @@ class FreeplayEditorState extends MusicBeatState
 		addSongsTab();
 		addElementsTab();
 
-		// do this after the tabs or it crashes
+		// do this after the tabs or it crashes (ask me how I know)
 		UI_box.cameras = [camUI];
 		setCamerasRecursive(UI_box, camUI);
 	}
@@ -441,6 +497,10 @@ class FreeplayEditorState extends MusicBeatState
 		tab.add(new FlxText(10, 448, 0, 'Color (hex):'));
 		tab.add(catColorInput);
 
+		var weeksBtn:FlxButton = new FlxButton(10, 478, 'All weeks', autoFillWeeks);
+		tab.add(weeksBtn);
+		tab.add(new FlxText(100, 481, 220, 'Auto: a category for every week'));
+
 		UI_box.addGroup(tab);
 	}
 
@@ -449,32 +509,44 @@ class FreeplayEditorState extends MusicBeatState
 		var tab:FlxUI = new FlxUI(null, UI_box);
 		tab.name = 'Songs';
 
-		songsHeader = new FlxText(10, 10, 310, '');
+		songsHeader = new FlxText(10, 8, 310, '');
 		tab.add(songsHeader);
-		for (i in 0...SONG_ROWS)
+
+		// search box
+		tab.add(new FlxText(10, 33, 0, 'Search:'));
+		filterInput = new FlxUIInputText(60, 31, 200, '', 8);
+		tab.add(filterInput);
+
+		// the checklist: click a song to tick / untick it
+		songChecks = [];
+		for (i in 0...CHECK_ROWS)
 		{
-			var row:FlxText = new FlxText(10, 32 + i * 15, 310, '');
-			songRows.push(row);
-			tab.add(row);
+			var b:FlxUIButton = new FlxUIButton(10, 56 + i * 19, '');
+			b.broadcastToFlxUI = false;
+			b.onUp.callback = function() toggleSong(i);
+			b.resize(300, 17);
+			b.label.alignment = "left";
+			b.autoCenterLabel();
+			songChecks.push(b);
+			tab.add(b);
 		}
 
-		tab.add(new FlxButton(10, 180, 'Select up', function() moveSongSel(-1)));
-		tab.add(new FlxButton(100, 180, 'Select down', function() moveSongSel(1)));
-		tab.add(new FlxButton(190, 180, 'Remove', removeSong));
-		tab.add(new FlxButton(10, 205, 'Move up', function() reorderSong(-1)));
-		tab.add(new FlxButton(100, 205, 'Move down', function() reorderSong(1)));
+		var rowsEnd:Int = 56 + CHECK_ROWS * 19 + 4;
+		tab.add(new FlxButton(10, rowsEnd, '< Page', function() changePage(-1)));
+		tab.add(new FlxButton(100, rowsEnd, 'Page >', function() changePage(1)));
+		pageTxt = new FlxText(190, rowsEnd + 4, 130, '');
+		tab.add(pageTxt);
 
-		filterInput = new FlxUIInputText(10, 265, 200, '', 8);
-		matchTxt = new FlxText(10, 290, 310, '');
+		tab.add(new FlxButton(10, rowsEnd + 28, 'Tick all', tickAllShown));
+		tab.add(new FlxButton(100, rowsEnd + 28, 'Untick all', untickAllShown));
+		tab.add(new FlxText(190, rowsEnd + 32, 130, '(songs in the list)'));
 
-		tab.add(new FlxText(10, 250, 0, 'Add a song (type to filter, then pick):'));
-		tab.add(filterInput);
-		tab.add(matchTxt);
-		tab.add(new FlxButton(10, 310, '< Prev', function() moveMatch(-1)));
-		tab.add(new FlxButton(100, 310, 'Next >', function() moveMatch(1)));
-		tab.add(new FlxButton(190, 310, 'Add', addPickedSong));
-		tab.add(new FlxButton(10, 340, 'Add unassigned', addUnassigned));
-		tab.add(new FlxText(10, 375, 310, 'The songs of a category are listed in this order. A song can be in several categories. Songs always scroll vertically.'));
+		orderTxt = new FlxText(10, rowsEnd + 62, 310, '');
+		tab.add(orderTxt);
+		tab.add(new FlxButton(10, rowsEnd + 82, 'Move up', function() reorderSong(-1)));
+		tab.add(new FlxButton(100, rowsEnd + 82, 'Move down', function() reorderSong(1)));
+
+		tab.add(new FlxText(10, rowsEnd + 112, 310, 'Click a song to tick it into this category, click again to remove it. Songs show up in the order you tick them. A song can be in several categories.'));
 
 		UI_box.addGroup(tab);
 	}
@@ -546,13 +618,15 @@ class FreeplayEditorState extends MusicBeatState
 		poolNames = [];
 		poolChars = new Map<String, String>();
 		poolFolders = new Map<String, String>();
+		weekGroups = [];
 		try
 		{
-			WeekData.reloadWeekFiles(null); //null = every week
+			WeekData.reloadWeekFiles(null); // null = every week
 			for (weekName in WeekData.weeksList)
 			{
 				var week:WeekData = WeekData.weeksLoaded.get(weekName);
 				if(week == null || week.songs == null) continue;
+				var group:WeekGroup = {name: (week.weekName != null && week.weekName.length > 0) ? week.weekName : weekName, songs: []};
 				for (song in week.songs)
 				{
 					var name:String = Std.string(song[0]);
@@ -560,7 +634,9 @@ class FreeplayEditorState extends MusicBeatState
 					poolNames.push(name);
 					poolChars.set(name, Std.string(song[1]));
 					poolFolders.set(name, week.folder == null ? '' : week.folder);
+					group.songs.push(name);
 				}
+				if(group.songs.length > 0 && !week.hideFreeplay) weekGroups.push(group);
 			}
 		}
 		catch(e:Dynamic) {}
@@ -570,10 +646,58 @@ class FreeplayEditorState extends MusicBeatState
 
 	function addCategory():Void
 	{
-		layout.categories.push(FreeplayLayout.newCategory(layout.categories.length + 1));
+		var c:FreeplayCategory = FreeplayLayout.newCategory(layout.categories.length + 1);
+
+		// automatic: grab the next week that doesn't have a category yet
+		var g:WeekGroup = nextUnusedWeek();
+		if(g != null)
+		{
+			c.name = g.name;
+			c.songs = g.songs.copy();
+			message('Added "' + g.name + '" with its ' + g.songs.length + ' song(s). Rename or change them in the Categories / Songs tabs.');
+		}
+		else message('Added an empty category. Open the Songs tab (3) to put songs in it.');
+
+		layout.categories.push(c);
 		curCat = layout.categories.length - 1;
 		songSel = 0;
 		syncAll();
+	}
+
+	function nextUnusedWeek():WeekGroup
+	{
+		for (g in weekGroups)
+		{
+			var used:Bool = false;
+			for (c in layout.categories)
+				if(c.name == g.name) { used = true; break; }
+			if(!used) return g;
+		}
+		return null;
+	}
+
+	// one category per week that doesn't have one yet
+	function autoFillWeeks():Void
+	{
+		var added:Int = 0;
+		var g:WeekGroup = nextUnusedWeek();
+		while(g != null)
+		{
+			var c:FreeplayCategory = FreeplayLayout.newCategory(layout.categories.length + 1);
+			c.name = g.name;
+			c.songs = g.songs.copy();
+			layout.categories.push(c);
+			added++;
+			g = nextUnusedWeek();
+		}
+		if(added > 0)
+		{
+			curCat = layout.categories.length - 1;
+			songSel = 0;
+			syncAll();
+			message('Added ' + added + ' categor' + (added == 1 ? 'y' : 'ies') + ' from your weeks. CTRL+Z undoes it.');
+		}
+		else message('Every week already has a category.');
 	}
 
 	function removeCategory():Void
@@ -689,7 +813,7 @@ class FreeplayEditorState extends MusicBeatState
 		syncAll();
 	}
 
-	// adds all uncategorized songs
+	// dumps in every song that has no category
 	function addUnassigned():Void
 	{
 		var c:FreeplayCategory = curCategory();
@@ -712,7 +836,86 @@ class FreeplayEditorState extends MusicBeatState
 		var f:String = filterInput == null ? '' : filterInput.text.trim().toLowerCase();
 		lastFilter = f;
 		matches = [for (n in poolNames) if(f.length < 1 || n.toLowerCase().indexOf(f) > -1) n];
+
+		// songs in this category that the game doesn't have anymore: show them anyway so you can untick the dead ones
+		for (s in curSongs())
+			if(!poolNames.contains(s) && (f.length < 1 || s.toLowerCase().indexOf(f) > -1)) matches.push(s);
+
 		if(matchIdx >= matches.length) matchIdx = 0;
+	}
+
+	// clicked a song in the checklist
+	function toggleSong(row:Int):Void
+	{
+		var c:FreeplayCategory = curCategory();
+		if(c == null) { message('Add a category first (tab 2).'); return; }
+
+		var idx:Int = songPage * CHECK_ROWS + row;
+		if(idx < 0 || idx >= matches.length) return;
+		var name:String = matches[idx];
+
+		for (k in 0...c.songs.length)
+		{
+			if(FreeplayLayout.sameSong(c.songs[k], name))
+			{
+				c.songs.splice(k, 1);
+				if(songSel >= c.songs.length) songSel = c.songs.length - 1;
+				if(songSel < 0) songSel = 0;
+				syncAll();
+				return;
+			}
+		}
+		c.songs.push(name);
+		songSel = c.songs.length - 1;
+		syncAll();
+	}
+
+	function changePage(dir:Int):Void
+	{
+		songPage += dir;
+		syncSongsTab();
+	}
+
+	// ticks every song you can see in the list (respects the search box)
+	function tickAllShown():Void
+	{
+		var c:FreeplayCategory = curCategory();
+		if(c == null) { message('Add a category first (tab 2).'); return; }
+		var added:Int = 0;
+		for (name in matches)
+		{
+			if(hasSong(c.songs, name)) continue;
+			c.songs.push(name);
+			added++;
+		}
+		if(c.songs.length > 0) songSel = c.songs.length - 1;
+		message('Ticked ' + added + ' song' + (added == 1 ? '' : 's') + '.');
+		syncAll();
+	}
+
+	function untickAllShown():Void
+	{
+		var c:FreeplayCategory = curCategory();
+		if(c == null) return;
+		var removed:Int = 0;
+		var i:Int = c.songs.length - 1;
+		while(i >= 0)
+		{
+			for (name in matches)
+			{
+				if(FreeplayLayout.sameSong(c.songs[i], name))
+				{
+					c.songs.splice(i, 1);
+					removed++;
+					break;
+				}
+			}
+			i--;
+		}
+		if(songSel >= c.songs.length) songSel = c.songs.length - 1;
+		if(songSel < 0) songSel = 0;
+		message('Unticked ' + removed + ' song' + (removed == 1 ? '' : 's') + '.');
+		syncAll();
 	}
 
 	// your own elements
@@ -821,17 +1024,32 @@ class FreeplayEditorState extends MusicBeatState
 	{
 		var c:FreeplayCategory = curCategory();
 		var list:Array<String> = curSongs();
-		songsHeader.text = c == null ? 'No category: add one in the Categories tab.' : 'Songs of "' + c.name + '" (' + list.length + ')';
-
-		var start:Int = Std.int(Math.max(0, Math.min(songSel - Std.int(SONG_ROWS / 2), list.length - SONG_ROWS)));
-		for (i in 0...SONG_ROWS)
-		{
-			var idx:Int = start + i;
-			songRows[i].text = idx < list.length ? (idx == songSel ? '> ' : '   ') + (idx + 1) + '. ' + list[idx] : '';
-		}
+		songsHeader.text = c == null ? 'First add a category (tab 2).' : 'Songs for "' + c.name + '": ' + list.length + ' ticked';
 
 		refreshMatches();
-		matchTxt.text = matches.length > 0 ? matches[matchIdx] + '   (' + (matchIdx + 1) + ' / ' + matches.length + ')' : 'No song matches.';
+		var pages:Int = Std.int(Math.max(1, Math.ceil(matches.length / CHECK_ROWS)));
+		if(songPage >= pages) songPage = pages - 1;
+		if(songPage < 0) songPage = 0;
+
+		for (i in 0...songChecks.length)
+		{
+			var idx:Int = songPage * CHECK_ROWS + i;
+			var b:FlxUIButton = songChecks[i];
+			if(idx < matches.length)
+			{
+				b.visible = true;
+				b.active = true;
+				b.label.text = (hasSong(list, matches[idx]) ? '[X] ' : '[   ] ') + matches[idx];
+			}
+			else
+			{
+				b.visible = false;
+				b.active = false;
+			}
+		}
+
+		pageTxt.text = matches.length < 1 ? 'No songs found.' : 'Page ' + (songPage + 1) + ' / ' + pages + '  (' + matches.length + ' songs)';
+		orderTxt.text = (songSel >= 0 && songSel < list.length) ? 'Order: ' + (songSel + 1) + '. ' + list[songSel] : 'Order: tick a song first';
 	}
 
 	function syncElementWidgets():Void
@@ -863,7 +1081,7 @@ class FreeplayEditorState extends MusicBeatState
 		syncing = was;
 	}
 
-	// widgets -> data (called every frame while nothing else changed the data)
+	// widgets -> data (runs every frame as long as nothing else touched the data)
 	function pollWidgets():Void
 	{
 		layout.bgImage = bgInput.text.trim();
@@ -917,6 +1135,7 @@ class FreeplayEditorState extends MusicBeatState
 		if(filterInput.text.trim().toLowerCase() != lastFilter)
 		{
 			matchIdx = 0;
+			songPage = 0;
 			syncSongsTab();
 		}
 	}
@@ -986,7 +1205,7 @@ class FreeplayEditorState extends MusicBeatState
 			{
 				Mods.currentModDirectory = poolFolders.exists(name) ? poolFolders.get(name) : oldDir;
 				icon = new HealthIcon(poolChars.exists(name) ? poolChars.get(name) : 'face');
-				icon.scrollFactor.set(1, 1); //HealthIcon pins itself to the screen
+				icon.scrollFactor.set(1, 1); // HealthIcon pins itself to the screen, annoying
 				icon.sprTracker = t;
 			}
 			catch(e:Dynamic) { icon = null; }
@@ -1133,7 +1352,7 @@ class FreeplayEditorState extends MusicBeatState
 		{
 			var t:Alphabet = songTexts[i];
 			t.x = layout.songsX + i * 20;
-			t.y = layout.songsY + i * 156; //same as FreeplayState.updateTexts
+			t.y = layout.songsY + i * 156; // same as FreeplayState.updateTexts
 			t.alpha = i == 0 ? 1 : 0.6;
 			if(songIcons[i] != null) songIcons[i].alpha = i == 0 ? 1 : 0.6;
 		}
@@ -1187,7 +1406,66 @@ class FreeplayEditorState extends MusicBeatState
 
 	function updateScreenLabel():Void
 	{
-		screenTxt.text = songScreen ? 'Previewing the SONG screen\n(TAB switches)' : 'Previewing the CATEGORY screen\n(TAB switches)';
+		// the button says what it WILL do, the text says what you're looking at now
+		screenBtn.label.text = songScreen ? 'Show categories' : 'Show songs';
+		screenTxt.text = songScreen ? 'Now showing: SONGS screen\n(TAB or button = categories)' : 'Now showing: CATEGORIES screen\n(TAB or button = songs)';
+	}
+
+	// beginner help (for the clueless)
+
+	function toggleHelp():Void
+	{
+		helpShown = !helpShown;
+		helpBG.visible = helpShown;
+		helpTxt.visible = helpShown;
+	}
+
+	function helpText():String
+	{
+		return 'HOW THIS WORKS (F1 or ESC closes this)\n\n'
+			+ 'The menu in the middle is a live preview of your Freeplay menu.\n'
+			+ 'The Freeplay menu has two screens: you pick a CATEGORY first, then a SONG.\n'
+			+ 'Press TAB (or the Show songs button) to see the other screen.\n\n'
+			+ 'QUICK START\n'
+			+ '1 Layout: pick vertical/horizontal categories, background, etc.\n'
+			+ '2 Categories: Add makes one automatically from your weeks. Rename it, pick text or image.\n'
+			+ '3 Songs: a list of every song. CLICK a song to tick it into the selected category, click again to remove it.\n'
+			+ '4 Extras: add your own text or pictures to decorate the menu.\n'
+			+ 'Then press CTRL+S to save. Delete data/freeplayLayout.json to go back to normal Freeplay.\n\n'
+			+ 'MOVING THINGS\n'
+			+ 'Click and drag anything in the preview. Arrow keys move 1px (SHIFT = 10px).\n'
+			+ 'Mouse wheel = zoom, right-drag = pan, HOME = reset view.\n\n'
+			+ 'SHORTCUTS\n'
+			+ 'CTRL+S save   CTRL+Z undo   CTRL+Y redo   DELETE remove\n'
+			+ 'CTRL+C / CTRL+V copy / paste extras   CTRL+A select all\n'
+			+ 'CTRL+drag selection box   CTRL+click add/remove from selection\n'
+			+ 'ALT+click cycle overlapping objects   PAGE UP/DOWN switch category';
+	}
+
+	// little hint at the bottom that follows whatever you\'re doing
+	function currentTip():String
+	{
+		if(layout.categories.length < 1)
+			return 'Step 1: open tab 2 (Categories) and press Add. It fills in a week for you.';
+
+		var c:FreeplayCategory = curCategory();
+		if(c != null && c.songs.length < 1)
+			return 'This category is empty. Open tab 3 (Songs) and click songs to tick them.';
+
+		if(selected >= 0)
+			return 'Drag to move it, arrow keys nudge it. CTRL+Z undoes. Not sure? Press F1.';
+
+		return 'Click and drag anything in the preview to move it. CTRL+S saves. F1 = help.';
+	}
+
+	function updateTip():Void
+	{
+		var tip:String = currentTip();
+		if(tip != tipShown)
+		{
+			tipShown = tip;
+			infoTxt.text = tip;
+		}
 	}
 
 	// real drawn position and size
@@ -1288,7 +1566,7 @@ class FreeplayEditorState extends MusicBeatState
 		var ids:Array<Int> = [for (id in allObjectIds()) if(hit(id, wx, wy)) id];
 		if(ids.length < 1) return -1;
 
-		// smallest first so big stuff doesn't steal clicks
+		// smallest first so the big stuff doesn't steal all the clicks
 		ids.sort(function(a:Int, b:Int):Int
 		{
 			var d:Float = areaOf(a) - areaOf(b);
@@ -1436,7 +1714,7 @@ class FreeplayEditorState extends MusicBeatState
 		for (s in steppers)
 		{
 			if(s == null) continue;
-			var tf:Dynamic = Reflect.getProperty(s, 'text_field'); //private, so use reflection
+			var tf:Dynamic = Reflect.getProperty(s, 'text_field'); // private, so reflection it is
 			if(tf != null && Std.isOfType(tf, FlxUIInputText))
 			{
 				var t:FlxUIInputText = cast tf;
@@ -1541,7 +1819,7 @@ class FreeplayEditorState extends MusicBeatState
 		message('Pasted ' + ids.length + ' element' + (ids.length == 1 ? '' : 's') + '.');
 	}
 
-	// undo/redo saves the layout once it stops changing, so a drag is one step
+	// undo/redo saves the layout once it stops changing, so a whole drag is just one step
 
 	function captureState():String
 		return Json.stringify(layout);
@@ -1717,7 +1995,11 @@ class FreeplayEditorState extends MusicBeatState
 		if(handleShortcuts()) edited = true;
 		if(escTimer > 0) escTimer -= elapsed;
 
-		if(FlxG.keys.justPressed.ESCAPE)
+		if(FlxG.keys.justPressed.F1 && !typing) toggleHelp();
+		updateTip();
+
+		if(FlxG.keys.justPressed.ESCAPE && helpShown) toggleHelp();
+		else if(FlxG.keys.justPressed.ESCAPE)
 		{
 			if(currentState != null && currentState != savedState && escTimer <= 0)
 			{
@@ -1799,7 +2081,7 @@ class FreeplayEditorState extends MusicBeatState
 				var wy:Float = worldY(my);
 				var keep:Array<Int> = multi.copy();
 
-				// keep the group for dragging
+				// keep the group so you can drag it
 				var picked:Int = -1;
 				if(keep.length > 1 && !FlxG.keys.pressed.ALT)
 				{
@@ -1850,7 +2132,7 @@ class FreeplayEditorState extends MusicBeatState
 				}
 				boxing = false;
 			}
-			// click without drag selects just that one
+			// click without dragging = just that one
 			if(dragging && dragCollapse && !dragMoved)
 			{
 				setSelection([selected], selected);

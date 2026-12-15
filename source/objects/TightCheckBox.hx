@@ -4,14 +4,14 @@ import flixel.addons.ui.FlxUICheckBox;
 
 /**
  * FlxUICheckBox but you can only click the box and its text,
- * since the normal one is so wide they overlap
+ * since the normal one is stupidly wide and they overlap
 **/
 class TightCheckBox extends FlxUICheckBox
 {
 	public function new(X:Float = 0, Y:Float = 0, ?Box:Dynamic, ?Check:Dynamic, ?Label:String, ?LabelW:Int = 100, ?Params:Array<Dynamic>, ?Callback:Void->Void)
 	{
 		super(X, Y, Box, Check, Label, LabelW, Params, Callback);
-		checkbox_dirty = true; //shrink the hitbox
+		checkbox_dirty = true; // shrink the hitbox
 	}
 
 	override public function update(elapsed:Float):Void

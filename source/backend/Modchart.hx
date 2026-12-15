@@ -5,14 +5,14 @@ import haxe.Json;
 /**
  * Modchart data for the Modchart Editor
  *
- * Everything is based on song time so lag can't mess up the strums.
- * stateAt and the Lua RUNTIME use the same math, change BOTH!!
+ * Everything runs off song time so lag can't fuck up the strums.
+ * stateAt and the Lua RUNTIME use the same math, change BOTH or it's fucked!!
 **/
 typedef ModKey = {
 	var t:Float;
-	var lane:Int; //opponent lanes first
+	var lane:Int; // opponent lanes first
 	var x:Float;
-	var y:Float; //offset, flipped on downscroll
+	var y:Float; // offset, flipped on downscroll
 	var a:Float; // strum angle
 	var d:Float;
 	var al:Float; // alpha
@@ -23,7 +23,7 @@ typedef ModKey = {
 typedef ModFx = {
 	var type:String; // wave, scroll, bounce
 	var from:Float;
-	var to:Float; //<= from means until the end
+	var to:Float; // <= from means until the end
 	var side:String; // all, opponent, player
 	var p:Dynamic;
 }
@@ -180,7 +180,7 @@ class Modchart
 		return s;
 	}
 
-	// DVD logo bounce, fixed 60fps steps so it's always the same
+	// DVD logo bounce, fixed 60fps steps so it always plays the same
 	function bounce(index:Int, f:ModFx, lane:Int, t:Float, defX:Float, defY:Float):{x:Float, y:Float, a:Float}
 	{
 		var step = Std.int(Math.floor((t - f.from) * 60));
@@ -235,7 +235,7 @@ class Modchart
 		changed();
 	}
 
-	// imports data/example_modchart.lua format, returns keyframe count
+	// imports the data/example_modchart.lua format, returns keyframe count
 	public function importLua(raw:String):Int
 	{
 		var timeLine = ~/^\s*notetime\s*=\s*([0-9.]+)\s*\*\s*([0-9.]+)/;

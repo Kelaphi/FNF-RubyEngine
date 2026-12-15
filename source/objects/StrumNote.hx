@@ -135,7 +135,7 @@ class StrumNote extends FlxSprite
 					animation.addByPrefix('confirm', 'rombus confirm', 24, false);
 			}
 
-			// for skins without circle/rombus
+			// for skins that don't have circle/rombus
 			if(!animation.exists('static'))
 			{
 				var fb:String = ['left', 'down', 'up', 'right'][Mania.direction(noteData, player == 1)];

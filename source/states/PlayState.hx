@@ -158,10 +158,10 @@ class PlayState extends MusicBeatState
 	public var boyfriend:Character = null;
 
 	public var notes:FlxTypedGroup<Note>;
-	// Notes are just data until they're about to show up (see buildNote), plain ones get recycled
+	// notes are just data until they're about to show up (see buildNote), plain ones get recycled
 	public var unspawnNotes:Array<PreloadedChartNote> = [];
 	var notesAddedCount:Int = 0;
-	var pendingSustains:Array<Note> = []; //built hold pieces not on screen yet
+	var pendingSustains:Array<Note> = []; // built hold pieces that arent on screen yet
 	var notePool:Map<String, Array<Note>> = new Map();
 	var noteTypeInfo:Map<String, {multSpeed:Float, ignore:Bool, hitCausesMiss:Bool}> = new Map();
 	var loadStepCrochet:Float = 0;
@@ -222,7 +222,7 @@ class PlayState extends MusicBeatState
 
 	public var songScore:Int = 0;
 	public var songHits:Int = 0;
-	public var totalNotes:Int = 0; //player notes, no sustains
+	public var totalNotes:Int = 0; // player notes, no sustains
 	public var songMisses:Int = 0;
 	public var scoreTxt:FlxText;
 	public var practiceTxt:FlxText;
@@ -328,7 +328,7 @@ class PlayState extends MusicBeatState
 		// Extra Keys setup
 		Mania.setFromSong(SONG);
 		keysArray = Mania.bindNames(Mania.keyCount);
-		resetKeyIsLane = Mania.bindConflicts('reset', keysArray); //ex: R is a lane on 30K
+		resetKeyIsLane = Mania.bindConflicts('reset', keysArray); // ex: R is a lane on 30K, so reset gets fucked
 		singAnimations = [for (i in 0...Mania.keyCount) ['singLEFT', 'singDOWN', 'singUP', 'singRIGHT'][Mania.direction(i, true)]];
 		singAnimationsOpp = [for (i in 0...Mania.opponentKeys) ['singLEFT', 'singDOWN', 'singUP', 'singRIGHT'][Mania.direction(i, false)]];
 		Conductor.mapBPMChanges(SONG);
@@ -690,7 +690,7 @@ void main() {
 
 		resetRPC();
 
-		// Song credits, top left (bottom left on downscroll)
+		// song credits, top left (bottom left on downscroll)
 		// {song} - Ruby Engine {version}
 		// Song by: {composer}
 		var creditsX:Float = 30;
@@ -1207,7 +1207,7 @@ void main() {
 			acc = '${percent}%';
 		}
 
-		// toggle in Visuals and UI
+		// toggle it in Visuals and UI
 		var stats:Array<String> = [];
 		if (ClientPrefs.data.showScoreStat) stats.push('Score: ${songScore}');
 		if (ClientPrefs.data.showComboStat) stats.push('Combo: ${combo}');
@@ -1414,13 +1414,13 @@ void main() {
 			{
 				var daStrumTime:Float = songNotes[0];
 
-				// first columns are the section's main character, second are the other one
+				// first columns are the section's main character, second ones are the other guy
 				var rawData:Int = Std.int(songNotes[1]);
 				var firstGroupSize:Int = section.mustHitSection ? Mania.keyCount : Mania.opponentKeys;
 				var inSecondGroup:Bool = rawData >= firstGroupSize;
 				var gottaHitNote:Bool = section.mustHitSection != inSecondGroup;
 				var daNoteData:Int = inSecondGroup ? rawData - firstGroupSize : rawData;
-				daNoteData = Std.int(Math.min(daNoteData, Mania.keysFor(gottaHitNote) - 1)); //clamp to that side's lanes
+				daNoteData = Std.int(Math.min(daNoteData, Mania.keysFor(gottaHitNote) - 1)); // clamp to that side's lanes
 
 				var rawType:Dynamic = songNotes[3];
 				var noteType:String = Std.isOfType(rawType, String) ? rawType : ChartingState.noteTypeList[rawType]; //Backward compatibility + compatibility with Week 7 charts
@@ -2853,7 +2853,7 @@ void main() {
 		});
 
 		noteMissCommon(daNote.noteData, daNote);
-		if(daNote.noteType == Note.WARNING_NOTE && !cpuControlled) health = -10; //miss a Warning note and you die
+		if(daNote.noteType == Note.WARNING_NOTE && !cpuControlled) health = -10; // miss a Warning note and you die, simple as that
 		var result:Dynamic = callOnLuas('noteMiss', [notes.members.indexOf(daNote), daNote.noteData, daNote.noteType, daNote.isSustainNote]);
 		if(result != LuaUtils.Function_Stop && result != LuaUtils.Function_StopHScript && result != LuaUtils.Function_StopAll) callOnHScript('noteMiss', [daNote]);
 	}
@@ -2889,10 +2889,10 @@ void main() {
 				note.missed = true;
 				note.canBeHit = false;
 
-				// extra long hold damage never actually worked, so it stays off
+				// extra long hold damage never fucking worked, so it stays off
 				//subtract *= note.tail.length + 1;
 
-				// unhit holds count as one miss, skip if a piece already did it
+				// unhit holds count as ONE miss, skip if a piece already did it
 				if (note.missCounted)
 					return;
 			}
@@ -2924,7 +2924,7 @@ void main() {
 		var lastCombo:Int = combo;
 		combo = 0;
 
-		// one miss per hold, every piece still hurts
+		// one miss per hold, every piece still hurts though
 		var countMiss:Bool = true;
 		if(note != null)
 		{
@@ -3144,7 +3144,7 @@ void main() {
 	{
 		var swagNote:Note = null;
 		var plain:Bool = data.sustainPieces < 1;
-		Mania.buildPlayerSide = data.mustPress; //picks the side's shape/color
+		Mania.buildPlayerSide = data.mustPress; // picks the side's shape/color
 
 		if(plain && data.overrides == null)
 		{

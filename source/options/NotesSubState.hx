@@ -146,7 +146,7 @@ class NotesSubState extends MusicBeatSubstate
 		hexTypeLine.visible = false;
 		add(hexTypeLine);
 
-		prevKeys = Mania.keyCount; //restored on close, can be opened mid song
+		prevKeys = Mania.keyCount; // restored on close, can be opened mid song
 		prevOppKeys = Mania.opponentKeys;
 		Mania.setKeyCount(selKeys);
 

@@ -54,7 +54,7 @@ class ChartingState extends MusicBeatState
 		'',
 		'Alt Animation',
 		'Hey!',
-		'Poison Note', //was 'Hurt Note', don't move it
+		'Poison Note', // was 'Hurt Note', dont move it or old charts shit themselves
 		'GF Sing',
 		'No Animation',
 		'Warning Note',
@@ -318,7 +318,7 @@ class ChartingState extends MusicBeatState
 		UI_box = new FlxUITabMenu(null, tabs, true);
 
 		UI_box.resize(300, 400);
-		UI_box.x = FlxG.width - 300 - 10; //far right so big grids don't go under it
+		UI_box.x = FlxG.width - 300 - 10; // far right so big grids don't go under it
 		UI_box.y = 25;
 		UI_box.scrollFactor.set();
 
@@ -718,7 +718,7 @@ class ChartingState extends MusicBeatState
 		tab_group_song.add(saveEvents);
 		tab_group_song.add(reloadSong);
 
-		// copies the .ogg to mods
+		// copies the .ogg into mods
 		uploadInstBtn = new FlxButton(110, 68, "Upload Inst", function() { startAudioUpload('Inst'); });
 		uploadVoicesBtn = new FlxButton(110, 98, "Upload Voices", function() { startAudioUpload('Voices'); });
 		tab_group_song.add(uploadInstBtn);
@@ -741,7 +741,7 @@ class ChartingState extends MusicBeatState
 		tab_group_song.add(stepperKeys);
 		tab_group_song.add(stepperOppKeys);
 		tab_group_song.add(applyKeysBtn);
-		tab_group_song.add(composerInputText); //before the dropdowns so they draw on top
+		tab_group_song.add(composerInputText); // before the dropdowns so they draw on top
 		tab_group_song.add(player2DropDown);
 		tab_group_song.add(gfVersionDropDown);
 		tab_group_song.add(player1DropDown);
@@ -1062,7 +1062,7 @@ class ChartingState extends MusicBeatState
 	// Spam tab
 	var stepperSpamLane:FlxUINumericStepper;
 	var stepperSpamSpacing:FlxUINumericStepper;
-	var spamLastSpacing:Float = 1; //to know which arrow was clicked
+	var spamLastSpacing:Float = 1; // to know which arrow was clicked
 	var stepperSpamStart:FlxUINumericStepper;
 	var stepperSpamEnd:FlxUINumericStepper;
 	var spamInfoText:FlxText;
@@ -1181,7 +1181,7 @@ class ChartingState extends MusicBeatState
 		return (c >= 0 && c < columns - 1) ? c : -1;
 	}
 
-	// snapped like placing notes
+	// snapped like when you place notes
 	function spamMouseStep():Float
 	{
 		var sy:Float = FlxG.mouse.y;
@@ -1194,7 +1194,7 @@ class ChartingState extends MusicBeatState
 		return Math.max(0, Math.min(getSectionBeats() * 4, FlxMath.roundDecimal(step, 4)));
 	}
 
-	// fills between two steps
+	// fills in between two steps
 	function fillSpamLane(lane:Int, start:Float, end:Float, spacing:Float):Int
 	{
 		var sectionSteps:Float = getSectionBeats() * 4;
@@ -1934,7 +1934,7 @@ class ChartingState extends MusicBeatState
 
 	override function getEvent(id:String, sender:Dynamic, data:Dynamic, ?params:Array<Dynamic>)
 	{
-		// arrows double/halve, CLICK_EVENT is only from the arrows
+		// arrows double/halve, CLICK_EVENT only comes from the arrows
 		if (id == FlxUINumericStepper.CLICK_EVENT && sender == stepperSpamSpacing)
 		{
 			var raised:Bool = stepperSpamSpacing.value > spamLastSpacing;
@@ -1952,7 +1952,7 @@ class ChartingState extends MusicBeatState
 				case 'Must hit section':
 					_song.notes[curSec].mustHitSection = check.checked;
 
-					if(Mania.keyCount != Mania.opponentKeys) reloadGridLayer(); //divider moves
+					if(Mania.keyCount != Mania.opponentKeys) reloadGridLayer(); // divider moves
 					updateGrid();
 					updateHeads();
 
@@ -2166,7 +2166,7 @@ class ChartingState extends MusicBeatState
 		var spamTab:Bool = UI_box.selected_tab_id == 'Spam';
 		updateSpamDrag(spamTab);
 
-		if (FlxG.mouse.justPressed && !spamTab) //Spam tab uses drag instead
+		if (FlxG.mouse.justPressed && !spamTab) // Spam tab uses drag instead
 		{
 			if (FlxG.mouse.overlaps(curRenderedNotes))
 			{
@@ -2679,7 +2679,7 @@ class ChartingState extends MusicBeatState
 
 	var lastSecBeats:Float = 0;
 	var lastSecBeatsNext:Float = 0;
-	var columns:Int = 9; //events + both sides
+	var columns:Int = 9; // events + both sides
 
 	// Extra Keys, cells shrink to fit
 	function applyKeyCount():Void
@@ -2691,7 +2691,7 @@ class ChartingState extends MusicBeatState
 	}
 
 	// column groups
-	// first group is the section's main character, second is the other one
+	// first group is the section's main character, second one is the other guy
 	function firstGroupSize(mustHit:Bool):Int
 		return mustHit ? Mania.keyCount : Mania.opponentKeys;
 
@@ -3344,7 +3344,7 @@ class ChartingState extends MusicBeatState
 			noteLane = rawLane(Std.int(daNoteInfo), noteSectionMustHit);
 			notePlayer = rawIsPlayer(Std.int(daNoteInfo), noteSectionMustHit);
 		}
-		Mania.buildPlayerSide = notePlayer; //picks the side's shape/color
+		Mania.buildPlayerSide = notePlayer; // picks the side's shape/color
 
 		var note:Note = new Note(daStrumTime, noteLane, null, null, true);
 		note.mustPress = notePlayer;

@@ -84,17 +84,17 @@ import states.TitleState;
 	public var guitarHeroSustains:Bool = true;
 	public var discordRPC:Bool = true;
 
-	// Engine Settings (press 8 on the main menu)
-	public var windowTitle:String = "Friday Night Funkin': Ruby Engine"; //empty = default
-	public var introWords:String = 'Friday Night Funkin'; //last words of the title intro, split by spaces
+	// Engine Settings stuff (press 8 on the main menu)
+	public var windowTitle:String = "Friday Night Funkin': Ruby Engine"; // empty = default
+	public var introWords:String = 'Friday Night Funkin'; // last words of the title intro, split by spaces
 
-	// Title screen offsets
+	// title screen offsets
 	public var logoAnim:String = 'bump';
-	public var logoImage:String = ''; //from mods/images/logos, empty = logoBumpin
+	public var logoImage:String = ''; // from mods/images/logos, empty = logoBumpin
 	public var logoX:Int = 0;
 	public var logoY:Int = 0;
 	public var logoAngle:Int = 0;
-	public var logoScale:Int = 100; // percent
+	public var logoScale:Int = 100; // percent, 100 = normal size
 	public var gfEnabled:Bool = true;
 	public var gfX:Int = 0;
 	public var gfY:Int = 0;
@@ -109,11 +109,12 @@ import states.TitleState;
 	public var menuScrollDir:String = 'vertical';
 	public var menuSpacing:Int = 140;
 	public var menuSelectAnim:String = 'flicker'; // flicker / none / zoom / slide / spin / shake / pulse
-	public var appIcon:String = ''; //from mods/images/appicon, empty = default
+	public var appIcon:String = ''; // from mods/images/appicon, empty = default
 	public var storyLockDifficulty:Bool = false;
 	public var storyScrollDir:String = 'vertical';
 	public var disabledMenuButtons:Array<String> = [];
-	public var customMenuButtons:Array<String> = []; //image|action|target (see MenuConfig.hx)
+	public var customMenuButtons:Array<String> = []; // image|action|target (see MenuConfig.hx)
+	public var customMainMenu:String = ''; // name of a menu from the Custom Menu Editor that replaces the main menu, empty = the normal one
 }
 
 class ClientPrefs {
@@ -218,7 +219,7 @@ class ClientPrefs {
 		if(!Reflect.hasField(FlxG.save.data, 'splashSkin'))
 			data.splashSkin = 'Vanilla';
 
-		// These aren't in the options menu anymore, so force them
+		// these aren't in the options menu anymore, so we force them
 		data.guitarHeroSustains = true;
 		data.safeFrames = 10;
 		data.badWindow = 135;
@@ -256,6 +257,7 @@ class ClientPrefs {
 		if(data.customMenuButtons == null) data.customMenuButtons = [];
 		applyWindowTitle();
 		if(data.appIcon == null) data.appIcon = '';
+		if(data.customMainMenu == null) data.customMainMenu = '';
 		applyWindowIcon();		
 		if(Main.fpsVar != null)
 			Main.fpsVar.visible = data.showFPS;
@@ -318,7 +320,7 @@ class ClientPrefs {
 		}
 	}
 
-	// empty = title from Project.xml
+	// empty = use the title from Project.xml
 	public static var defaultWindowTitle:String = "Friday Night Funkin': Ruby Engine";
 	public static function applyWindowTitle()
 	{
@@ -332,7 +334,7 @@ class ClientPrefs {
 	}
 
 	// returns false if it couldn't set the icon
-	// going back to the default one needs a restart
+	// going back to the default icon needs a restart, sorry
 	public static function applyWindowIcon():Bool
 	{
 		#if (desktop && MODS_ALLOWED)
@@ -345,7 +347,7 @@ class ClientPrefs {
 			var window = lime.app.Application.current.window;
 			if(image == null || window == null) return false;
 
-			// bicubic so big icons don't look like crap
+			// bicubic so big icons don't look like ass
 			var biggest:Int = Std.int(Math.max(image.width, image.height));
 			if(biggest > MAX_ICON_SIZE)
 			{
@@ -362,7 +364,7 @@ class ClientPrefs {
 
 	public static inline var MAX_ICON_SIZE:Int = 256;
 
-	// Catmull-Rom bicubic kernel
+	// Catmull-Rom bicubic kernel (math shit i dont know)
 	static inline function cubicWeight(x:Float):Float
 	{
 		x = Math.abs(x);

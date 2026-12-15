@@ -41,6 +41,11 @@ class StoryMenuState extends MusicBeatState
 
 	var loadedWeeks:Array<WeekData> = [];
 
+	// error overlay (same idea as FreeplayState)
+	var missingText:FlxText;
+	var missingTextBG:FlxSprite;
+	var noWeeks:Bool = false;
+
 	// Engine Settings > Story Mode
 	var horizontal:Bool = false;
 	var lockDifficulty:Bool = false;
@@ -125,6 +130,18 @@ class StoryMenuState extends MusicBeatState
 			}
 		}
 
+		// every week is hidden or missing, dont fucking crash
+		if(loadedWeeks.length < 1)
+		{
+			noWeeks = true;
+			var noWeeksText:FlxText = new FlxText(50, 0, FlxG.width - 100, 'No weeks to show.\nPress BACK to return.', 32);
+			noWeeksText.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, CENTER);
+			noWeeksText.screenCenter(Y);
+			add(noWeeksText);
+			super.create();
+			return;
+		}
+
 		WeekData.setDirectoryFromWeek(loadedWeeks[0]);
 		var charArray:Array<String> = loadedWeeks[0].weekCharacters;
 		for (char in 0...3)
@@ -192,6 +209,17 @@ class StoryMenuState extends MusicBeatState
 		add(scoreText);
 		add(txtWeekTitle);
 
+		missingTextBG = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, FlxColor.BLACK);
+		missingTextBG.alpha = 0.6;
+		missingTextBG.visible = false;
+		add(missingTextBG);
+
+		missingText = new FlxText(50, 0, FlxG.width - 100, '', 24);
+		missingText.setFormat(Paths.font("vcr.ttf"), 24, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		missingText.scrollFactor.set();
+		missingText.visible = false;
+		add(missingText);
+
 		changeWeek();
 		changeDifficulty();
 
@@ -206,12 +234,24 @@ class StoryMenuState extends MusicBeatState
 
 	override function closeSubState() {
 		persistentUpdate = true;
-		changeWeek();
+		if(!noWeeks) changeWeek();
 		super.closeSubState();
 	}
 
 	override function update(elapsed:Float)
 	{
+		if(noWeeks)
+		{
+			if(controls.BACK && !movedBack)
+			{
+				FlxG.sound.play(Paths.sound('cancelMenu'));
+				movedBack = true;
+				MusicBeatState.switchState(new MainMenuState());
+			}
+			super.update(elapsed);
+			return;
+		}
+
 		// scoreText.setFormat('VCR OSD Mono', 32);
 		lerpScore = Math.floor(FlxMath.lerp(intendedScore, lerpScore, Math.exp(-elapsed * 30)));
 		if(Math.abs(intendedScore - lerpScore) < 10) lerpScore = intendedScore;
@@ -358,6 +398,17 @@ class StoryMenuState extends MusicBeatState
 			catch(e:Dynamic)
 			{
 				trace('ERROR! $e');
+
+				// dont leave the menu locked or you're stuck
+				selectedWeek = false;
+
+				var errorStr:String = (songArray.length < 1) ? 'This week has no songs.' : Std.string(e);
+				if(errorStr.startsWith('[file_contents,assets/data/')) errorStr = 'Missing file: ' + errorStr.substring(34, errorStr.length-1); //Missing chart
+				missingText.text = 'ERROR WHILE LOADING CHART:\n$errorStr';
+				missingText.screenCenter(Y);
+				missingText.visible = true;
+				missingTextBG.visible = true;
+				FlxG.sound.play(Paths.sound('cancelMenu'));
 				return;
 			}
 			
@@ -392,6 +443,11 @@ class StoryMenuState extends MusicBeatState
 	var tweenDifficulty:FlxTween;
 	function changeDifficulty(change:Int = 0):Void
 	{
+		if(noWeeks || missingText == null) return;
+
+		missingText.visible = false;
+		missingTextBG.visible = false;
+
 		curDifficulty += change;
 		if (lockDifficulty) curDifficulty = 0;
 
@@ -432,6 +488,11 @@ class StoryMenuState extends MusicBeatState
 
 	function changeWeek(change:Int = 0):Void
 	{
+		if(noWeeks || missingText == null) return;
+
+		missingText.visible = false;
+		missingTextBG.visible = false;
+
 		curWeek += change;
 
 		if (curWeek >= loadedWeeks.length)

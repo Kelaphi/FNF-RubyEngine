@@ -32,10 +32,10 @@ class PreloadedChartNote
 	public var gfNote:Bool;
 	public var noteType:String;
 	public var sustainLength:Float;
-	public var sustainPieces:Int; //0 = tap note
+	public var sustainPieces:Int; // 0 = tap note
 	public var multSpeed:Float;
 	public var isSustainNote:Bool = false;
-	// properties set by scripts before the sprite exists
+	// stuff scripts set before the sprite even exists
 	public var overrides:Map<String, Dynamic> = null;
 
 	public function new(rawStrumTime:Float, noteData:Int, mustPress:Bool, gfNote:Bool, noteType:String, sustainLength:Float, sustainPieces:Int, multSpeed:Float)
@@ -75,15 +75,15 @@ class Note extends FlxSprite
 
 	public var strumTime:Float = 0;
 	public var noteData:Int = 0;
-	public var colName:String = 'purple'; //purple / blue / green / red / circle / rombus
-	public var sideIsPlayer:Bool = true; //which side's layout
+	public var colName:String = 'purple'; // purple / blue / green / red / circle / rombus
+	public var sideIsPlayer:Bool = true; // which side's layout
 	public var mustPress:Bool = false;
 	public var canBeHit:Bool = false;
 	public var tooLate:Bool = false;
 
 	public var wasGoodHit:Bool = false;
 	public var missed:Bool = false;
-public var missCounted:Bool = false; //so a hold only counts as one miss
+public var missCounted:Bool = false; // so a hold only counts as ONE miss
 
 	public var ignoreNote:Bool = false;
 	public var hitByOpponent:Bool = false;
@@ -200,7 +200,7 @@ public var missCounted:Bool = false; //so a hold only counts as one miss
 		}
 	}
 
-	// note types with their own rules, Hurt Note is Poison Note now
+	// note types with their own rules, Hurt Note is Poison Note now, i've just decided that
 	public static inline var POISON_NOTE:String = 'Poison Note';
 	public static inline var WARNING_NOTE:String = 'Warning Note';
 	public static inline var KILL_NOTE:String = 'Kill Note';
@@ -211,7 +211,7 @@ public var missCounted:Bool = false; //so a hold only counts as one miss
 	inline function get_isPenaltyNote():Bool return noteType == POISON_NOTE || noteType == KILL_NOTE;
 
 	private function set_noteType(value:String):String {
-		if(value == 'Hurt Note') value = POISON_NOTE; //old charts
+		if(value == 'Hurt Note') value = POISON_NOTE; // old charts
 		noteSplashData.texture = PlayState.SONG != null ? PlayState.SONG.splashSkin : 'noteSplashes';
 		defaultRGB();
 
@@ -220,7 +220,7 @@ public var missCounted:Bool = false; //so a hold only counts as one miss
 				case POISON_NOTE:
 					ignoreNote = mustPress;
 
-					// old hurt note red, hue shifted to a yellow-ish green
+					// old hurt note red, hue shifted into a yellow-ish green
 					rgbShader.r = 0xFF101010;
 					rgbShader.g = 0xFFAAFF00;
 					rgbShader.b = 0xFF889900;
@@ -259,8 +259,8 @@ public var missCounted:Bool = false; //so a hold only counts as one miss
 		return value;
 	}
 
-	// Textures from images/mechanics, set here so the chart editor shows them too
-	// Pixel notes and holds just use the fallback colors
+	// textures from images/mechanics, set here so the chart editor shows them too
+	// pixel notes and holds just use the fallback colors
 	function applyMechanicSkin(skin:String, fallbackMain:Int, fallbackOutline:Int):Void
 	{
 		if(PlayState.isPixelStage || isSustainNote)
@@ -463,7 +463,7 @@ public var missCounted:Bool = false; //so a hold only counts as one miss
 	}
 
 	function loadNoteAnims() {
-		// for skins without circle/rombus
+		// for skins that don't have circle/rombus
 		if(Mania.colorIndex(noteData, sideIsPlayer) >= 4)
 		{
 			var testFrames = [];

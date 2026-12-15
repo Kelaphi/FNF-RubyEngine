@@ -5,7 +5,7 @@ import haxe.Json;
 
 /**
  * Custom Freeplay layout, made in the Freeplay Editor and read by FreeplayState.
- * Saved as data/freeplayLayout.json, no file = the normal Freeplay menu
+ * Saved as data/freeplayLayout.json, no file = just the normal Freeplay menu
 **/
 
 typedef FreeplayElement = {
@@ -28,33 +28,33 @@ typedef FreeplayElement = {
 typedef FreeplayCategory = {
 	var name:String;
 	var type:String;
-	var image:String; //images/<name>.png (image only)
+	var image:String; // images/<name>.png (image only)
 	var scale:Float;
-	var align:String; //'left', 'center' or 'right'
-	var hasCaption:Bool; //caption under the image, horizontal scroll only
+	var align:String; // 'left', 'center' or 'right'
+	var hasCaption:Bool; // caption under the image, horizontal scroll only
 	var caption:String;
-	var hasColor:Bool; //if false, the BG keeps the song's color
+	var hasColor:Bool; // if false, the BG keeps the song's color
 	var color:Int; // rgb
-	var songs:Array<String>; //song names, in order
+	var songs:Array<String>; // song names, in order
 }
 
 typedef FreeplayLayoutFile = {
-	// menu positions (moved around in the editor)
+	// menu positions (you drag these around in the editor)
 	var songsX:Float;
 	var songsY:Float;
-	var catX:Float; //left of the category column, selected one goes at catY
+	var catX:Float; // left of the category column, the selected one goes at catY
 	var catY:Float;
-	var catWidth:Float; //used for aligning
+	var catWidth:Float; // used for aligning
 	var scoreRight:Float;
 	var scoreY:Float;
 	var bottomX:Float;
 	var bottomY:Float;
 
 	// categories
-	var catScroll:String; //'vertical' or 'horizontal' (songs are always vertical)
-	var catSpacing:Float; //vertical only
+	var catScroll:String; // 'vertical' or 'horizontal' (songs are always vertical)
+	var catSpacing:Float; // vertical only
 	var captionSize:Int;
-	var showUncategorized:Bool; //puts songs without a category in "Other"
+	var showUncategorized:Bool; // dumps songs without a category into "Other"
 
 	var bgImage:String;
 	var elements:Array<FreeplayElement>;
@@ -305,7 +305,7 @@ class FreeplayLayout
 
 	// helpers for the editor and the menu
 
-	// "Dad Battle" == "dad-battle" == "DAD BATTLE"
+	// "Dad Battle" == "dad-battle" == "DAD BATTLE", capitals can fuck off
 	public static function sameSong(a:String, b:String):Bool
 		return Paths.formatToSongPath(a) == Paths.formatToSongPath(b);
 

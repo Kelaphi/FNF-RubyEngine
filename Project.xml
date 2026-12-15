@@ -7,7 +7,7 @@
 
 	<!-- Ruby Engine's own version: shown in the game (main menu, FPS counter, in-game credit, Discord) and used by the update check.
 	     Change it only here; gitVersion.txt in the repo must hold the newest released version. -->
-	<haxedef name="RUBY_ENGINE_VERSION" value="0.0.1" />
+	<haxedef name="RUBY_ENGINE_VERSION" value="0.1.0" />
 
 
 	<!--Switch Export with Unique ApplicationID and Icon-->
@@ -61,6 +61,9 @@
 	<set name="BUILD_DIR" value="export/release" unless="debug" />
 	<set name="BUILD_DIR" value="export/32bit" if="32bits" />
 
+	<!-- lime fails to put the icon in the exe (relative path thing), this redoes it with full paths after the build -->
+	<postbuild cmd="cmd /c setup\fix-icon.bat ${BUILD_DIR}" if="windows" />
+
 	<classpath name="source" />
 
 	<!-- __________________________ Game Assets & Etc. __________________________ -->
@@ -95,9 +98,9 @@
 
 	<!-- _______________________________ Libraries ______________________________ -->
 
-	<haxelib name="flixel" />
-	<haxelib name="flixel-ui" />
-	<haxelib name="flixel-addons" />
+	<haxelib name="flixel" version="5.5.0" />
+	<haxelib name="flixel-ui" version="2.5.0" />
+	<haxelib name="flixel-addons" version="3.2.2" />
 	<haxelib name="tjson" />
 
 	<!--Psych stuff needed-->

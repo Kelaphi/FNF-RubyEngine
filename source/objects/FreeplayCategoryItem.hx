@@ -46,7 +46,7 @@ class FreeplayCategoryItem
 			}
 		}
 
-		// text, or the name if the image is missing
+		// text, or just the name if the image is missing
 		if(image == null)
 		{
 			text = new Alphabet(0, 0, (data.name != null && data.name.length > 0) ? data.name : '?', true);
@@ -146,7 +146,7 @@ class FreeplayCategoryItem
 	}
 
 	// `cur` is the selected category, can be a decimal while scrolling
-	// Vertical: stacked around catY, Horizontal: others wait off screen
+	// Vertical: stacked around catY, Horizontal: the others wait off screen
 	public static function layoutItems(items:Array<FreeplayCategoryItem>, layout:FreeplayLayoutFile, cur:Float):Void
 	{
 		if(items.length < 1) return;

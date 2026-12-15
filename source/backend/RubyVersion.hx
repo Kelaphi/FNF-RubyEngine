@@ -1,7 +1,7 @@
 package backend;
 
 /**
- * Ruby Engine version, change it in Project.xml (RUBY_ENGINE_VERSION)
+ * Ruby Engine version, change it in Project.xml (RUBY_ENGINE_VERSION), not here dummy
 **/
 class RubyVersion
 {

@@ -339,7 +339,7 @@ class ControlsSubState extends MusicBeatSubstate
 					else if(rightP && !curAlt) updateAlt(true);
 					else if(leftP && curAlt) updateAlt(true);
 					else
-						changeKeyCount(rightP ? 1 : -1, leftP); //right = primary, left = alt
+						changeKeyCount(rightP ? 1 : -1, leftP); // right = primary, left = alt
 				}
 				else
 					updateAlt(true);

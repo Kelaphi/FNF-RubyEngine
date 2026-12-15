@@ -7,7 +7,7 @@ import backend.MenuConfig;
  *
  * logoBumpin or one from mods/images/logos, scaled to match.
  * bump, squish and spin are done in code, spritesheet logos play their own anim.
- * Only the visible part counts, so empty space around it doesn't matter
+ * Only the visible part counts, so empty space around it doesn't matter at all
 **/
 class TitleLogo extends FlxSprite
 {
@@ -131,7 +131,7 @@ class TitleLogo extends FlxSprite
 		y = titleY + d.logoY + MenuConfig.LOGO_BOX_H / 2 - pivotY + bottomShift;
 	}
 
-	// keyframe lerp, last one is resting
+	// keyframe lerp, the last one is the resting pose
 	static function sample(frames:Array<Float>, frame:Float):Float
 	{
 		var last:Int = frames.length - 1;

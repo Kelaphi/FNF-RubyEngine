@@ -800,7 +800,7 @@ class CharacterEditorState extends MusicBeatState
 		tab_group.add(reloadImage);
 		tab_group.add(decideIconColor);
 
-		// copies the png + xml to mods
+		// copies the png + xml into mods
 		uploadSpritesBtn = new FlxButton(reloadImage.x, reloadImage.y + 60, "Upload Sprites", function() { startSpriteUpload(); });
 		tab_group.add(uploadSpritesBtn);
 		tab_group.add(healthIconInputText);

@@ -29,6 +29,8 @@ class FreeplayState extends MusicBeatState
 	var catItems:Array<FreeplayCategoryItem> = [];
 	private static var curCategory:Int = 0;
 	private static var lastInSongs:Bool = false;
+	// set this before opening Freeplay to skip straight into a category (menu buttons use it)
+	public static var startCategory:String = null;
 	var inCategorySelect:Bool = false;
 	var lerpCategory:Float = 0;
 	var grpIcons:FlxTypedGroup<HealthIcon>;
@@ -107,7 +109,7 @@ class FreeplayState extends MusicBeatState
 		}
 		Mods.loadTopMod();
 
-		// every week is hidden or locked, don't crash
+		// every week is hidden or locked, dont fucking crash
 		if(allSongs.length < 1)
 		{
 			var noSongsText:FlxText = new FlxText(50, 0, FlxG.width - 100, 'No songs to show.\nPress BACK to return.', 32);
@@ -121,6 +123,25 @@ class FreeplayState extends MusicBeatState
 		layout = FreeplayLayout.load();
 		if(layout == null) layout = FreeplayLayout.defaults();
 		setupCategories();
+
+		// opened from a menu button: skip the category screen, go right in
+		if(startCategory != null)
+		{
+			if(hasCategories)
+			{
+				for(i in 0...categories.length)
+				{
+					if(categories[i].name.toLowerCase() == startCategory.toLowerCase())
+					{
+						curCategory = i;
+						lastInSongs = true;
+						curSelected = 0;
+						break;
+					}
+				}
+			}
+			startCategory = null;
+		}
 
 		bg = new FlxSprite().loadGraphic(getBgGraphic());
 		bg.antialiasing = ClientPrefs.data.antialiasing;
@@ -242,7 +263,7 @@ class FreeplayState extends MusicBeatState
 		}
 	}
 
-	// empty categories get removed
+	// empty categories get yeeted
 	function setupCategories():Void
 	{
 		categories = [];
@@ -327,7 +348,7 @@ class FreeplayState extends MusicBeatState
 			var icon:HealthIcon = new HealthIcon(songs[i].songCharacter);
 			icon.sprTracker = songText;
 
-			// visibility is in updateTexts, too laggy otherwise
+			// visibility is handled in updateTexts, way too laggy otherwise
 			songText.visible = songText.active = songText.isMenuItem = false;
 			icon.visible = icon.active = false;
 
@@ -603,7 +624,7 @@ class FreeplayState extends MusicBeatState
 
 		if (hasCategories && controls.BACK && !player.playingMusic)
 		{
-			// BACK goes to categories first
+			// BACK goes to the categories first
 			backToCategories();
 			updateTexts(elapsed);
 			super.update(elapsed);

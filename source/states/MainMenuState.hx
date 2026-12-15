@@ -10,12 +10,12 @@ import backend.MenuConfig;
 
 class MainMenuState extends MusicBeatState
 {
-	// Version is RUBY_ENGINE_VERSION in Project.xml, change it there!
-	// (<app version> is the FNF version)
+	// Version is RUBY_ENGINE_VERSION in Project.xml, change it THERE not here!
+	// (<app version> is the FNF version, dont mix them up)
 	public static var rubyEngineVersion(get, never):String;
 	static inline function get_rubyEngineVersion():String return backend.RubyVersion.get();
-	public static inline var rubyEngineRepo:String = 'https://github.com/Kelaphi/FNF-RubyEngine'; //used for update checks
-	public static var psychEngineVersion:String = '0.7.3'; //Psych version this is based on, Lua `version` uses it
+	public static inline var rubyEngineRepo:String = 'https://github.com/Kelaphi/FNF-RubyEngine'; // used for update checks
+	public static var psychEngineVersion:String = '0.7.3'; // Psych version this is based on, Lua `version` uses it
 	public static var curSelected:Int = 0;
 
 	var menuItems:FlxTypedGroup<FlxSprite>;
@@ -32,12 +32,23 @@ class MainMenuState extends MusicBeatState
 	var magenta:FlxSprite;
 	var camFollow:FlxObject;
 
+	// a custom menu (Engine Settings > Custom Menus) can replace this whole thing
+	var redirectTo:String = null;
+
 	override function create()
 	{
 		#if MODS_ALLOWED
 		Mods.pushGlobalMods();
 		#end
 		Mods.loadTopMod();
+
+		var customMain:String = ClientPrefs.data.customMainMenu;
+		if(customMain != null && customMain.length > 0 && backend.CustomMenu.exists(customMain))
+		{
+			redirectTo = customMain;
+			super.create();
+			return;
+		}
 
 		#if DISCORD_ALLOWED
 		// Updating Discord Rich Presence
@@ -102,18 +113,8 @@ class MainMenuState extends MusicBeatState
 				}
 				else if(MenuConfig.hasSpritesheet(key))
 				{
-					var prefix:String = id.substr(7);
 					menuItem.frames = Paths.getSparrowAtlas(key);
-					menuItem.animation.addByPrefix('idle', prefix + " basic", 24);
-					menuItem.animation.addByPrefix('selected', prefix + " white", 24);
-					if(menuItem.animation.getByName('idle') == null)
-					{
-						// no prefixes, use the first frame
-						menuItem.animation.add('idle', [0], 24);
-						staticItem[i] = true;
-					}
-					if(menuItem.animation.getByName('selected') == null)
-						menuItem.animation.add('selected', [0], 24);
+					staticItem[i] = MenuConfig.setupButtonAnims(menuItem, id.substr(7));
 				}
 				else
 				{
@@ -222,6 +223,14 @@ class MainMenuState extends MusicBeatState
 
 	override function update(elapsed:Float)
 	{
+		if (redirectTo != null)
+		{
+			var target:String = redirectTo;
+			redirectTo = null;
+			MusicBeatState.switchState(new CustomMenuState(target));
+			return;
+		}
+
 		if (FlxG.sound.music.volume < 0.8)
 		{
 			FlxG.sound.music.volume += 0.5 * elapsed;
@@ -282,6 +291,17 @@ class MainMenuState extends MusicBeatState
 
 					playSelectAnim(menuItems.members[curSelected], function()
 					{
+						// song / week / category / custom menu buttons
+						if (custom != null && custom.action != 'state')
+						{
+							if (!MenuConfig.run(custom.action, custom.target))
+							{
+								trace('Custom button failed: ' + MenuConfig.lastError);
+								MusicBeatState.switchState(new MainMenuState());
+							}
+							return;
+						}
+
 						switch (destination)
 						{
 							case 'story_mode':
@@ -311,7 +331,8 @@ class MainMenuState extends MusicBeatState
 									PlayState.stageUI = 'normal';
 								}
 							default:
-								MusicBeatState.switchState(new MainMenuState());
+								var other:flixel.FlxState = MenuConfig.makeState(destination);
+								MusicBeatState.switchState(other != null ? other : new MainMenuState());
 						}
 					});
 

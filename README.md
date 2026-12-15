@@ -33,6 +33,16 @@ Press **8** on the main menu to customize the engine without touching the source
 * Main menu alignment, scroll direction, spacing and select animation
 * Remove built-in menu buttons or add custom ones
 
+## Custom Menu Editor
+![Custom Menu Editor](docs/img/custommenueditor.png)
+Create your own menus under **Engine Settings > Custom Menus**. Menus are saved in `data/custommenus/<name>.json` for your mod (or `mods/data`).
+* You can add images, text, shapes and buttons and customize them (colors, fonts, outlines, round edges and more)
+* Buttons can be used to enter a state, play a song/week, go into Freeplay category, launch other custom menus/web pages
+* Select by clicking, move with dragging, resize by dragging the handles, select multiple objects with box selection
+* Grid snapping, layers, copy-paste, undo and redo
+* Press **F5** to test menu without exiting editor
+* Choose one of your menus to replace main menu
+
 ## Freeplay Editor
 ![Freeplay Editor](docs/img/freeplayeditor.png)
 * Position the song list, score box and bottom bar anywhere
