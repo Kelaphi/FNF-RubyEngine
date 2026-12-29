@@ -405,7 +405,6 @@ class openfl.display.CanvasRenderer
 class openfl.display.CairoRenderer
 class openfl.display.DisplayObjectRenderer
 class openfl.display._BlendMode.BlendMode_Impl_
-class openfl.display.Bitmap
 class openfl.display.Application
 class openfl.desktop.NativeApplication
 class openfl.desktop._InvokeEventReason.InvokeEventReason_Impl_
@@ -775,6 +774,10 @@ class lime._internal.backend.native.DropEventInfo
 class lime._internal.backend.native.ClipboardEventInfo
 class lime._internal.backend.native.ApplicationEventInfo
 class hxdiscord_rpc.Types
+class hxcodec.vlc.Types
+class hxcodec.flixel.FlxVideo
+class hxcodec.openfl.Video
+class openfl.display.Bitmap
 class hscriptBase.Printer
 enum hscriptBase.Token
 class hscriptBase.InterpIterator
@@ -1930,6 +1933,8 @@ file hscriptBase/InterpIterator.hx C:\\Users\\Kelaphi\\Downloads\\FNF-RubyEngine
 file hscriptBase/Parser.hx C:\\Users\\Kelaphi\\Downloads\\FNF-RubyEngine\\.haxelib\\SScript\\25,0,0\\src\\hscriptBase\\Parser.hx
 file hscriptBase/Printer.hx C:\\Users\\Kelaphi\\Downloads\\FNF-RubyEngine\\.haxelib\\SScript\\25,0,0\\src\\hscriptBase\\Printer.hx
 file hscriptBase/Tools.hx C:\\Users\\Kelaphi\\Downloads\\FNF-RubyEngine\\.haxelib\\SScript\\25,0,0\\src\\hscriptBase\\Tools.hx
+file hxcodec/flixel/FlxVideo.hx C:\\Users\\Kelaphi\\Downloads\\FNF-RubyEngine\\.haxelib\\hxCodec\\3,0,2\\src\\hxcodec\\flixel\\FlxVideo.hx
+file hxcodec/openfl/Video.hx C:\\Users\\Kelaphi\\Downloads\\FNF-RubyEngine\\.haxelib\\hxCodec\\3,0,2\\src\\hxcodec\\openfl\\Video.hx
 file lime/_internal/backend/native/NativeApplication.hx C:\\Users\\Kelaphi\\Downloads\\FNF-RubyEngine\\.haxelib\\lime\\8,1,2\\src\\lime\\_internal\\backend\\native\\NativeApplication.hx
 file lime/_internal/backend/native/NativeAudioSource.hx C:\\Users\\Kelaphi\\Downloads\\FNF-RubyEngine\\.haxelib\\lime\\8,1,2\\src\\lime\\_internal\\backend\\native\\NativeAudioSource.hx
 file lime/_internal/backend/native/NativeCFFI.hx C:\\Users\\Kelaphi\\Downloads\\FNF-RubyEngine\\.haxelib\\lime\\8,1,2\\src\\lime\\_internal\\backend\\native\\NativeCFFI.hx
